@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// The single check command for this repo: `npm run check`.
+// Tests the tools against a local mock of the ElevenLabs API (no network, no real key) and checks every example.
+// It does NOT test the real ElevenLabs API and does NOT render pictures (that needs an engine; see docs/qa.md).
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { ROOT, run, ffmpegPath, readJSON, writeJSON, mediaDuration } from "./lib/common.mjs";
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(ok);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "\n      " + detail : ""}`);
+};
+const node = (script, args, env = {}) =>
+  new Promise((resolve) => {
+    const c = spawn(process.execPath, [path.join(ROOT, "tools", script), ...args], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    c.stdout.on("data", (d) => (out += d));
+    c.stderr.on("data", (d) => (out += d));
+    c.on("close", (code) => resolve({ code, out }));
+  });
+
+const FF = ffmpegPath();
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "evw-selftest-"));
+const KEY = "test-key-not-real-12345";
+
+// ---- mock ElevenLabs server
+function tone(seconds, noise = false) {
+  const src = noise ? `anoisesrc=d=${seconds}:c=pink:r=44100` : `sine=f=220:d=${seconds}:r=44100`;
+  const f = path.join(tmp, `mock-${Math.random().toString(36).slice(2)}.mp3`);
+  const r = run(FF, ["-y", "-loglevel", "error", "-f", "lavfi", "-i", src, "-ac", "1", f]);
+  if (r.code !== 0) throw new Error("mock tone failed: " + r.stderr);
+  const b = fs.readFileSync(f);
+  fs.rmSync(f);
+  return b;
+}
+let slowFirst = false;
+const server = http.createServer((req, res) => {
+  let body = "";
+  req.on("data", (d) => (body += d));
+  req.on("end", () => {
+    if (req.headers["xi-api-key"] !== KEY) {
+      res.writeHead(401, { "content-type": "application/json" });
+      return res.end('{"detail":"invalid key"}');
+    }
+    const j = body ? JSON.parse(body) : {};
+    if (req.url.startsWith("/v1/text-to-speech/") && req.url.includes("/with-timestamps")) {
+      const text = j.text;
+      const speed = j.voice_settings?.speed || 1;
+      const secs = (text.length * 0.07) / speed + (slowFirst && text.startsWith("Una") && speed === 1 ? 4 : 0);
+      const n = text.length;
+      const al = { characters: [...text], character_start_times_seconds: [], character_end_times_seconds: [] };
+      for (let i = 0; i < n; i++) {
+        al.character_start_times_seconds.push((i / n) * secs);
+        al.character_end_times_seconds.push(((i + 1) / n) * secs);
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ audio_base64: tone(secs).toString("base64"), alignment: al }));
+    }
+    if (req.url.startsWith("/v1/sound-generation")) {
+      res.writeHead(200, { "content-type": "audio/mpeg" });
+      return res.end(tone(j.duration_seconds || 1, true));
+    }
+    res.writeHead(404);
+    res.end();
+  });
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const env = { ELEVENLABS_API_KEY: KEY, ELEVENLABS_BASE_URL: base, ELEVENLABS_VOICE_ID: "voice123" };
+
+try {
+  // ---- 1. examples pass the structure and geometry checks
+  const examples = fs.readdirSync(path.join(ROOT, "examples"), { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(ROOT, "examples", d.name, "video.json")));
+  for (const ex of examples) {
+    const dir = path.join(ROOT, "examples", ex.name);
+    let r = await node("spec-check.mjs", [dir]);
+    check(`example ${ex.name}: spec-check`, r.code === 0, r.out);
+    r = await node("geometry-gate.mjs", [dir]);
+    check(`example ${ex.name}: geometry-gate`, r.code === 0, r.out);
+  }
+
+  // ---- 2. full audio chain against the mock API
+  const proj = path.join(tmp, "p1");
+  fs.mkdirSync(proj);
+  for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(proj, f));
+  let r = await node("voice.mjs", [proj], env);
+  check("voice: elevenlabs path writes voice.json with word timings", r.code === 0 && fs.existsSync(path.join(proj, "build", "voice.json")), r.out);
+  const voice = fs.existsSync(path.join(proj, "build", "voice.json")) ? readJSON(path.join(proj, "build", "voice.json")) : { shots: {} };
+  check("voice: every shot has words with start < end", Object.values(voice.shots).length === 4 && Object.values(voice.shots).every((s) => s.words.length > 3 && s.words.every((w) => w.end > w.start)));
+  r = await node("subtitles.mjs", [proj]);
+  const subs = readJSON(path.join(proj, "build", "subtitles.json"));
+  check("subtitles: lines are at most 28 characters and at most 2 per entry", r.code === 0 && subs.every((s) => s.lines.length <= 2 && s.lines.every((l) => l.length <= 28)), r.out);
+  check("subtitles: srt written", fs.existsSync(path.join(proj, "build", "subtitles.srt")));
+  r = await node("sfx.mjs", [proj, "--provider", "elevenlabs"], env);
+  check("sfx: elevenlabs path writes every cue and the ambience", r.code === 0 && readJSON(path.join(proj, "build", "sfx.json")).cues.length === 6, r.out);
+  r = await node("mix.mjs", [proj]);
+  const dur = fs.existsSync(path.join(proj, "build", "audio.m4a")) ? mediaDuration(path.join(proj, "build", "audio.m4a")) : -1;
+  check("mix: audio is exactly the video duration (24 s)", r.code === 0 && Math.abs(dur - 24) < 0.05, r.out + ` duration=${dur}`);
+
+  // ---- 3. caching: a second run makes no new requests
+  r = await node("voice.mjs", [proj], env);
+  check("voice: second run uses the cache", r.code === 0 && !r.out.includes("spoke "), r.out);
+
+  // ---- 4. failure paths
+  r = await node("voice.mjs", [proj, "--force"], { ...env, ELEVENLABS_API_KEY: "wrong-key" });
+  check("voice: a rejected key stops with the HTTP status", r.code !== 0 && r.out.includes("HTTP 401"), r.out);
+  check("voice: the key value is never printed", !r.out.includes("wrong-key") && !r.out.includes(KEY));
+  slowFirst = true;
+  const proj2 = path.join(tmp, "p2");
+  fs.mkdirSync(proj2);
+  for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(proj2, f));
+  const v2 = readJSON(path.join(proj2, "video.json"));
+  v2.shots[0].narration = "Una, iniinit ng araw ang tubig sa dagat at sa lahat ng dako ng mundo ngayon din.";
+  writeJSON(path.join(proj2, "video.json"), v2);
+  r = await node("voice.mjs", [proj2, "--no-fit"], env);
+  check("voice: narration too long for its shot is rejected", r.code !== 0 && r.out.includes("must end by"), r.out);
+  slowFirst = false;
+
+  // ---- 5. the gates catch deliberate defects
+  const bad = path.join(tmp, "bad");
+  fs.mkdirSync(bad);
+  fs.copyFileSync(path.join(ROOT, "examples", "ulan", "video.json"), path.join(bad, "video.json"));
+  const sc = readJSON(path.join(ROOT, "examples", "ulan", "scene.json"));
+  sc.objects.push({ id: "crate1", shape: "box", size: [1, 1, 1], pos: [3, 0.5, 0], color: "#aa5522" });
+  sc.objects.push({ id: "crate2", shape: "box", size: [1, 1, 1], pos: [3.4, 0.5, 0.2], color: "#aa5522" });
+  sc.objects.push({ id: "ball", shape: "sphere", size: [1, 1, 1], pos: [-3, -1, 0], color: "#ffffff" });
+  sc.objects.push({ id: "mover", shape: "box", size: [0.4, 0.4, 0.4], pos: [0, 2, 0], color: "#00ff00" });
+  sc.tracks.push({ target: "mover", prop: "pos", keys: [{ t: 0, v: [-2, 2, 0] }, { t: 10, v: [-2, 2, 0] }, { t: 10.01, v: [2, 2, 0] }] });
+  writeJSON(path.join(bad, "scene.json"), sc);
+  r = await node("geometry-gate.mjs", [bad]);
+  check("gate: catches overlapping crates", r.code !== 0 && r.out.includes("crate1 x crate2"), r.out);
+  check("gate: catches a ball below the ground", r.out.includes("below-ground") && r.out.includes("ball"), r.out);
+  check("gate: catches a one-frame snap", r.out.includes("snap-move") && r.out.includes("mover"), r.out);
+  const gap = readJSON(path.join(ROOT, "examples", "ulan", "video.json"));
+  gap.shots[1].start = 6.5;
+  fs.mkdirSync(path.join(tmp, "gap"));
+  writeJSON(path.join(tmp, "gap", "video.json"), gap);
+  fs.copyFileSync(path.join(ROOT, "examples", "ulan", "scene.json"), path.join(tmp, "gap", "scene.json"));
+  r = await node("spec-check.mjs", [path.join(tmp, "gap")]);
+  check("spec-check: catches a gap between shots", r.code !== 0 && r.out.includes("must equal the previous end"), r.out);
+} finally {
+  server.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+const failed = results.filter((x) => !x).length;
+console.log(`\n${results.length - failed}/${results.length} checks passed`);
+process.exit(failed ? 1 : 0);

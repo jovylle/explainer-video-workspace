@@ -1,0 +1,24 @@
+{
+  "name": "explainer-video-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Make short vertical 3D explainer videos (Tagalog by default) with Godot or Three.js, ElevenLabs voice, sound effects and subtitles. The repo root is also the agent workspace.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node tools/self-test.mjs",
+    "env": "node tools/check-env.mjs",
+    "spec": "node tools/spec-check.mjs",
+    "gate": "node tools/geometry-gate.mjs",
+    "voice": "node tools/voice.mjs",
+    "sfx": "node tools/sfx.mjs",
+    "subtitles": "node tools/subtitles.mjs",
+    "render": "node tools/render.mjs",
+    "mix": "node tools/mix.mjs",
+    "mux": "node tools/mux.mjs",
+    "qa": "node tools/qa-scan.mjs",
+    "make": "node tools/make.mjs",
+    "score": "node tools/eval-score.mjs"
+  }
+}

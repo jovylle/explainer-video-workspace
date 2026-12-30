@@ -1,0 +1,91 @@
+{
+  "id": "ulan",
+  "title": "Paano nabubuo ang ulan",
+  "language": "tl",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "duration": 24,
+  "voice": {
+    "provider": "elevenlabs",
+    "voice_id": "",
+    "model_id": "eleven_multilingual_v2",
+    "stability": 0.5,
+    "similarity_boost": 0.75
+  },
+  "ambience": {
+    "prompt": "quiet outdoor wind and distant sea waves",
+    "gain_db": -30
+  },
+  "shots": [
+    {
+      "id": "init",
+      "start": 0,
+      "end": 6,
+      "narration": "Una, iniinit ng araw ang tubig sa dagat.",
+      "sfx": [
+        {
+          "id": "steam",
+          "t": 1.6,
+          "prompt": "soft rising steam hiss",
+          "duration": 2,
+          "gain_db": -14
+        }
+      ]
+    },
+    {
+      "id": "akyat",
+      "start": 6,
+      "end": 12,
+      "narration": "Umaakyat ang singaw at lumalamig sa itaas.",
+      "sfx": [
+        {
+          "id": "rise",
+          "t": 6.4,
+          "prompt": "gentle airy upward whoosh",
+          "duration": 2.5,
+          "gain_db": -14
+        }
+      ]
+    },
+    {
+      "id": "ulap",
+      "start": 12,
+      "end": 18,
+      "narration": "Nagiging ulap ang maliliit na patak ng tubig.",
+      "sfx": [
+        {
+          "id": "puff",
+          "t": 12.6,
+          "prompt": "soft cloud forming swell, airy pad",
+          "duration": 3,
+          "gain_db": -16
+        }
+      ]
+    },
+    {
+      "id": "ulan",
+      "start": 18,
+      "end": 24,
+      "narration": "Kapag bumigat ang ulap, bumabagsak ito bilang ulan.",
+      "sfx": [
+        {
+          "id": "rain",
+          "t": 18.4,
+          "prompt": "light rain on water, steady",
+          "duration": 5.5,
+          "gain_db": -12
+        },
+        {
+          "id": "thunder",
+          "t": 18.5,
+          "prompt": "distant soft thunder rumble",
+          "duration": 3,
+          "gain_db": -18
+        }
+      ]
+    }
+  ]
+}

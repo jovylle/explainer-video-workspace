@@ -1,0 +1,81 @@
+# Agent workspace: explainer videos
+
+You are an agent working in this repo. The repo root is your workspace. Your job: turn a topic into a short vertical explainer video (default Tagalog, 24 to 30 seconds, 1080x1920) by editing two JSON files, then running the tools. You do not write engine code unless the user asks.
+
+Read `docs/spec.md` once. It is the contract.
+
+## What you may and may not touch
+
+- **Edit freely:** `projects/<id>/video.json` and `projects/<id>/scene.json` (your own project folder).
+- **Ask first, then stop for the answer:** `tools/`, `engines/`, `docs/`, `examples/`, `package.json`, installing anything, any new domain.
+- **Never:** write secrets into any file, print the ElevenLabs key, commit `.env`, delete files outside your project folder, push to git unless the user asks.
+- Keep the key out of chat. If the user needs to add it, tell them to put it in `.env` themselves (`.env.example` shows the names).
+
+## The loop for a new video
+
+1. `npm run env` and read the result. It says which engine suits this machine. If it shows a FAIL, fix that first using `SETUP.md`.
+2. Ask the user only what you cannot decide: the topic and, if unclear, the length. Defaults: Tagalog (`language: "tl"`), 24 s, 4 to 6 shots, engine from step 1.
+3. `cp -R examples/ulan projects/<id>` (use a lowercase id with `-`). Rewrite `video.json` (story, narration, sound effects) and `scene.json` (objects, tracks, camera, labels) for the new topic. Reuse the example's structure; change content, not structure.
+4. `npm run spec projects/<id>` and `npm run gate projects/<id>` until both print PASS. The gate finds overlaps, objects below the ground, snaps and framing problems without rendering.
+5. `npm run voice projects/<id>`, then `npm run subtitles projects/<id>`, then `npm run sfx projects/<id>`. Voice and sound effects use the user's ElevenLabs key (billed per character). Before the first call, say how many characters will be sent (`npm run voice projects/<id> -- --dry-run`) and wait for a yes.
+   - No key yet? Use `npm run sfx projects/<id> -- --provider synth` for placeholder sounds and skip voice. Captions still work without voice.
+6. **Stills first.** `npm run render -- --engine <engine> --project projects/<id> --stills 1,6,10,15,20`. Open every PNG and look. Fix framing, captions, clipping. Repeat. Do not start a full render before the stills are right.
+7. Full render: `npm run make -- projects/<id> --engine <engine>` (runs every step in order and stops at the first failure). Add `--compat` on machines without a dedicated graphics card.
+8. Look at the final video's contact sheet and stills against `docs/director-review.md`. At most 3 fix rounds.
+9. Report to the user (see "Report format").
+
+## Rules that prevent the usual failures
+
+- Captions are in a strip at the top. Keep the main subject out of the top 14% of the frame. Keep every subject fully in frame.
+- Faceted low-poly only (`docs/style-guide.md`): sphere, cylinder and cone `segments` between 5 and 12.
+- Narration: short Tagalog sentences, 4 to 18 words per shot, no sentence that needs more than the shot's length minus 0.4 s (`docs/audio.md`).
+- Every moving object stays above the ground unless it has `below_ground_ok`. Anything that must teleport (rain respawn) needs `snap_ok`. Intentional contact needs `overlap_ok`. Do not add these flags just to get a PASS: add them only when the motion is really meant.
+- One heavy job at a time (a render, a build). Check free disk first (`npm run env` shows it). Stop under 5 GB.
+- Do not weaken a check to get green: no deleting shots or objects the gate flags without fixing why, no editing `tools/` to loosen a limit.
+
+## Definition of done
+
+All of these, with the real output shown to the user:
+
+1. `npm run make -- projects/<id> --engine <engine>` exits 0.
+2. `out/stills/` has stills you looked at, and you say what you saw in each.
+3. `npm run qa projects/<id>` prints no FAIL.
+4. `npm run check` still passes (it proves the tools work; run it if you changed anything outside your project).
+
+Never write "done" or "verified" without naming the command you ran.
+
+## Report format
+
+```
+Video: projects/<id>/out/<id>.mp4  (<seconds> s, <engine>)
+Ran: <exact commands, in order>
+Looked at: <stills you opened and what each showed>
+Gates: spec <PASS|FAIL>, geometry <PASS|FAIL>, qa <PASS|FAIL>
+Not checked: <what you could not check, for example audio by ear, Windows, a real phone>
+Weak spots: <honest list>
+```
+
+## When to stop and hand off
+
+Stop and write a HANDOFF instead of guessing when a check fails twice for the same reason, a step needs an install or a new domain, the topic is ambiguous, or you are unsure which of two designs is right.
+
+```
+HANDOFF
+Task:
+What I tried:
+What failed (exact error):
+Files touched:
+What I need from you:
+```
+
+## Where things are
+
+- `docs/spec.md` contract for `video.json` and `scene.json`
+- `docs/style-guide.md` look and shot rules
+- `docs/audio.md` ElevenLabs, Tagalog notes, sound effects, subtitles
+- `docs/qa.md` the four checks and what each can and cannot catch
+- `docs/engines.md` Godot and Three.js commands, Windows and graphics-card notes
+- `docs/director-review.md` review rubric
+- `docs/lessons.md` problems we hit and the fix
+- `docs/training.md` how to make a cheap model reliable here (evals)
+- `examples/ulan/` a complete working project (Tagalog water cycle)

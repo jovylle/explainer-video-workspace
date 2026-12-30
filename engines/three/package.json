@@ -1,0 +1,15 @@
+{
+  "name": "evw-three",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Spec-driven Three.js renderer: video.json + scene.json -> silent H.264 video or PNG stills, rendered frame by frame in headless Chrome and encoded with ffmpeg.",
+  "scripts": {
+    "stills": "node render.mjs --stills 2.0,8.5",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1",
+    "three": "0.187.0"
+  }
+}

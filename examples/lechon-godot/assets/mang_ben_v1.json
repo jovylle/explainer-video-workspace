@@ -1,0 +1,295 @@
+{
+  "axes": {
+    "character_right": "-X",
+    "front": "+Z",
+    "up": "+Y"
+  },
+  "bounds_max": [
+    0.3638,
+    1.7999,
+    0.1711
+  ],
+  "bounds_min": [
+    -0.3638,
+    0.0,
+    -0.1439
+  ],
+  "builder_script": "tools-glb/build_mang_ben.gd",
+  "date": "2026-12-28",
+  "detachable_subtree": {
+    "nodes": [
+      "forearm_R",
+      "hand_R"
+    ],
+    "parent": "upper_arm_R",
+    "root": "forearm_R"
+  },
+  "face_accent_offset_mm": 1.0,
+  "face_expressions": [
+    "face_neutral",
+    "face_happy",
+    "face_surprised",
+    "face_worried"
+  ],
+  "face_mark_offset_mm": 0.5,
+  "file": "mang_ben_v1.glb",
+  "godot_version": "4.8.stable.official.6b1d9928d",
+  "height": 1.8,
+  "id": "mang_ben",
+  "measured_height": 1.7999,
+  "name": "Mang Ben",
+  "nodes": {
+    "all": [
+      "pelvis",
+      "abdomen",
+      "chest",
+      "neck",
+      "head",
+      "upper_arm_L",
+      "forearm_L",
+      "hand_L",
+      "upper_arm_R",
+      "forearm_R",
+      "hand_R",
+      "thigh_L",
+      "shin_L",
+      "foot_L",
+      "thigh_R",
+      "shin_R",
+      "foot_R",
+      "ear_L",
+      "ear_R",
+      "nose",
+      "face_neutral",
+      "face_happy",
+      "face_surprised",
+      "face_worried"
+    ],
+    "details": [
+      "ear_L",
+      "ear_R",
+      "nose"
+    ],
+    "face_nodes": [
+      "face_neutral",
+      "face_happy",
+      "face_surprised",
+      "face_worried"
+    ],
+    "parts": [
+      "pelvis",
+      "abdomen",
+      "chest",
+      "neck",
+      "head",
+      "upper_arm_L",
+      "forearm_L",
+      "hand_L",
+      "upper_arm_R",
+      "forearm_R",
+      "hand_R",
+      "thigh_L",
+      "shin_L",
+      "foot_L",
+      "thigh_R",
+      "shin_R",
+      "foot_R"
+    ]
+  },
+  "palette": {
+    "face_ink": "#2A1A12",
+    "hair": "#1A1411",
+    "mouth_accent": "#C4553F",
+    "sandal": "#5A3E2A",
+    "shorts": "#2E5FA3",
+    "skin": "#D9A27E",
+    "skin_warm": "#CC9070",
+    "sole": "#2C1F17",
+    "tank_top": "#F3F0E7",
+    "teeth": "#F6F1E4"
+  },
+  "parents": {
+    "abdomen": "pelvis",
+    "chest": "abdomen",
+    "ear_L": "head",
+    "ear_R": "head",
+    "face_happy": "head",
+    "face_neutral": "head",
+    "face_surprised": "head",
+    "face_worried": "head",
+    "foot_L": "shin_L",
+    "foot_R": "shin_R",
+    "forearm_L": "upper_arm_L",
+    "forearm_R": "upper_arm_R",
+    "hand_L": "forearm_L",
+    "hand_R": "forearm_R",
+    "head": "neck",
+    "neck": "chest",
+    "nose": "head",
+    "pelvis": "MangBen",
+    "shin_L": "thigh_L",
+    "shin_R": "thigh_R",
+    "thigh_L": "pelvis",
+    "thigh_R": "pelvis",
+    "upper_arm_L": "chest",
+    "upper_arm_R": "chest"
+  },
+  "pivots_world": {
+    "abdomen": [
+      0.0,
+      1.045,
+      0.0
+    ],
+    "chest": [
+      0.0,
+      1.235,
+      0.0
+    ],
+    "ear_L": [
+      0.126,
+      1.642,
+      -0.006
+    ],
+    "ear_R": [
+      -0.126,
+      1.642,
+      -0.006
+    ],
+    "face_happy": [
+      0.0,
+      1.525,
+      0.0
+    ],
+    "face_neutral": [
+      0.0,
+      1.525,
+      0.0
+    ],
+    "face_surprised": [
+      0.0,
+      1.525,
+      0.0
+    ],
+    "face_worried": [
+      0.0,
+      1.525,
+      0.0
+    ],
+    "foot_L": [
+      0.096,
+      0.075,
+      0.0
+    ],
+    "foot_R": [
+      -0.096,
+      0.075,
+      0.0
+    ],
+    "forearm_L": [
+      0.2733,
+      1.1692,
+      0.0
+    ],
+    "forearm_R": [
+      -0.2733,
+      1.1692,
+      0.0
+    ],
+    "hand_L": [
+      0.3053,
+      0.9091,
+      0.0
+    ],
+    "hand_R": [
+      -0.3053,
+      0.9091,
+      0.0
+    ],
+    "head": [
+      0.0,
+      1.525,
+      0.0
+    ],
+    "neck": [
+      0.0,
+      1.497,
+      0.0
+    ],
+    "nose": [
+      0.0,
+      1.64,
+      0.0
+    ],
+    "pelvis": [
+      0.0,
+      0.985,
+      0.0
+    ],
+    "shin_L": [
+      0.096,
+      0.5,
+      0.0
+    ],
+    "shin_R": [
+      -0.096,
+      0.5,
+      0.0
+    ],
+    "thigh_L": [
+      0.096,
+      0.945,
+      0.0
+    ],
+    "thigh_R": [
+      -0.096,
+      0.945,
+      0.0
+    ],
+    "upper_arm_L": [
+      0.238,
+      1.457,
+      0.0
+    ],
+    "upper_arm_R": [
+      -0.238,
+      1.457,
+      0.0
+    ]
+  },
+  "source_files": [
+    "scripts/mang_ben.gd",
+    "scripts/char_mesh.gd",
+    "scripts/char_face.gd",
+    "scripts/proc_mesh.gd"
+  ],
+  "source_script": "tools-glb/mang_ben.gd",
+  "triangles": {
+    "abdomen": 64,
+    "chest": 296,
+    "ear_L": 48,
+    "ear_R": 48,
+    "face_happy": 664,
+    "face_neutral": 328,
+    "face_surprised": 400,
+    "face_worried": 360,
+    "foot_L": 80,
+    "foot_R": 80,
+    "forearm_L": 48,
+    "forearm_R": 48,
+    "hand_L": 184,
+    "hand_R": 184,
+    "head": 324,
+    "neck": 64,
+    "nose": 4,
+    "pelvis": 80,
+    "shin_L": 60,
+    "shin_R": 60,
+    "thigh_L": 104,
+    "thigh_R": 104,
+    "upper_arm_L": 60,
+    "upper_arm_R": 60
+  },
+  "triangles_total": 3752,
+  "units": "meters",
+  "version": "v1"
+}

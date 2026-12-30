@@ -1,0 +1,23 @@
+# secrets
+.env
+
+# generated work
+projects/*
+!projects/.gitkeep
+out/
+build/
+frames*/
+node_modules/
+.godot/
+*.avi
+*.mov
+*.log
+
+# generated media (examples ship JSON only)
+*.mp4
+*.wav
+*.mp3
+*.m4a
+*.aiff
+
+.DS_Store
