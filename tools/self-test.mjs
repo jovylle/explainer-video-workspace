@@ -209,6 +209,30 @@ try {
     check(`env-kit ${biome}: scene passes the geometry gate (nothing overlaps, nothing sinks)`, r.code === 0, r.out.slice(-400));
   }
 
+  // ---- 4f. face kit: faces on two heads (woman with emotion changes and talking, man with a salakot)
+  {
+    const fc = path.join(tmp, "faces");
+    fs.mkdirSync(fc);
+    fs.copyFileSync(path.join(ROOT, "examples", "ulan", "video.json"), path.join(fc, "video.json"));
+    const s0 = readJSON(path.join(ROOT, "examples", "ulan", "scene.json"));
+    s0.objects.push({ id: "head_a", shape: "sphere", size: [0.8, 0.9, 0.8], pos: [-3, 2, 3], color: "#c68a5a", segments: 10 });
+    s0.objects.push({ id: "head_b", shape: "sphere", size: [0.8, 0.9, 0.8], pos: [3, 2, 3], color: "#7a4a2c", segments: 10 });
+    writeJSON(path.join(fc, "scene.json"), s0);
+    r = await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--style", "woman", "--timeline", "0:neutral,3:laughing,8:sad,14:surprised", "--talk", "all"]);
+    const r2 = await node("face-kit.mjs", [fc, "--parent", "head_b", "--name", "ben", "--style", "man", "--hat", "salakot", "--emotion", "thinking"]);
+    const sf = readJSON(path.join(fc, "scene.json"));
+    const nA = sf.objects.filter((o) => o.id.startsWith("face_lola_")).length, nB = sf.objects.filter((o) => o.id.startsWith("face_ben_")).length;
+    check("face-kit: writes two faces (25 to 45 parts each, parented to the head, with tracks)", r.code === 0 && r2.code === 0 && nA >= 25 && nA <= 45 && nB >= 25 && nB <= 45 && sf.objects.filter((o) => o.id.startsWith("face_")).every((o) => o.parent) && sf.tracks.some((t) => t.target === "face_lola_mouth"), r.out + r2.out + ` parts=${nA},${nB}`);
+    await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--style", "woman", "--timeline", "0:neutral,3:laughing,8:sad,14:surprised", "--talk", "all"]);
+    check("face-kit: running again replaces the face instead of adding a second one", readJSON(path.join(fc, "scene.json")).objects.filter((o) => o.id.startsWith("face_lola_")).length === nA);
+    r = await node("spec-check.mjs", [fc]);
+    check("face-kit: scene passes spec-check", r.code === 0, r.out);
+    r = await node("geometry-gate.mjs", [fc]);
+    check("face-kit: scene passes the geometry gate (woman + man with salakot)", r.code === 0, r.out.slice(-400));
+    r = await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--emotion", "grumpy"]);
+    check("face-kit: an unknown emotion is rejected", r.code !== 0 && r.out.includes("unknown emotion"), r.out);
+  }
+
   // ---- 5. the gates catch deliberate defects
   const bad = path.join(tmp, "bad");
   fs.mkdirSync(bad);

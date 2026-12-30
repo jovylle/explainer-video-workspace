@@ -7,7 +7,8 @@ Goal: a viewer understands what is happening at a glance, and nothing looks awkw
 - Flat shading only. Every surface shows visible angular facets.
 - Round shapes use 5 to 12 `segments` (default 8). Smooth, rounded, clay-like shapes were rejected.
 - Limited palette: a dark navy background, 3 to 6 main colors, one warm key light and, optionally, a cool rim light.
-- Characters (optional, via `glb`): about 1,500 to 4,000 triangles, 16 to 20 named jointed parts. Two small dark eye shapes, no mouth. Smooth skin and photoreal attempts read as uncanny. The reference character is built in `examples/lechon-godot/`.
+- Characters (optional, via `glb`): about 1,500 to 4,000 triangles, 16 to 20 named jointed parts. Smooth skin and photoreal attempts read as uncanny. The reference character is built in `examples/lechon-godot/`.
+- Faces: when a character is seen close (head 150 px or taller) or must show a feeling, give its head a face with `npm run faces` (`docs/faces.md`): big white eyes with brown irises and a highlight, thick brows, a lip line, ears, cheeks. Not two tiny black dots. Change the emotion with the story beat, at most one change every 2 s. In a wide shot where the head is under about 80 px, a face does not read; show the feeling with the pose instead.
 - Full resolution render (1080x1920).
 - Every video has a place around it: grass, trees with bark and branches, houses, far mountains. Use `npm run env-kit` (`docs/environment.md`).
 

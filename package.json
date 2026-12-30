@@ -10,6 +10,7 @@
     "check": "node tools/self-test.mjs",
     "env": "node tools/check-env.mjs",
     "env-kit": "node tools/env-kit.mjs",
+    "faces": "node tools/face-kit.mjs",
     "script": "node tools/script-sheet.mjs",
     "collect": "node tools/collect-audio.mjs",
     "spec": "node tools/spec-check.mjs",
