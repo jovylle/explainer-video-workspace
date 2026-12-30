@@ -126,7 +126,7 @@ try {
   for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(man, f));
   const noKey = { ELEVENLABS_API_KEY: "", ELEVENLABS_VOICE_ID: "" };
   r = await node("script-sheet.mjs", [man], noKey);
-  check("script sheet: lists every line, file names and the playground link", r.code === 0 && r.out.includes("speech-synthesis/text-to-speech") && r.out.includes("voice/init.mp3") && r.out.includes("```"), r.out);
+  check("script sheet: lists every line, file names and the playground link", r.code === 0 && r.out.includes("speech-synthesis/text-to-speech") && r.out.includes("Line 1 (init)") && r.out.includes("done download") && r.out.includes("```"), r.out);
   r = await node("voice.mjs", [man], noKey);
   check("voice manual: missing files stop with exit code 3 and name the file", r.code === 3 && r.out.includes("missing  init"), r.out);
   const mshots = readJSON(path.join(man, "video.json")).shots;
@@ -141,6 +141,34 @@ try {
   check("voice manual: speeds up a file that is a little too long", r.code === 0 && r.out.includes("sped up"), r.out);
   r = await node("sfx.mjs", [man], noKey);
   check("sfx manual: placeholders fill in when you made no files", r.code === 0 && readJSON(path.join(man, "build", "sfx.json")).cues.length === 6, r.out);
+
+  // ---- 4c. collecting the user's downloads
+  const col = path.join(tmp, "collect");
+  fs.mkdirSync(col, { recursive: true });
+  for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(col, f));
+  const dl = path.join(tmp, "downloads");
+  fs.mkdirSync(dl);
+  const now = Date.now() / 1000;
+  fs.writeFileSync(path.join(dl, "old.mp3"), tone(3));
+  fs.utimesSync(path.join(dl, "old.mp3"), now - 86400, now - 86400);
+  fs.writeFileSync(path.join(dl, "notes.txt"), "not audio");
+  r = await node("collect-audio.mjs", [col, "--from", dl], noKey);
+  check("collect: nothing recent in the folder gives exit code 4", r.code === 4, r.out);
+  for (let i = 0; i < 4; i++) {
+    const f = path.join(dl, `ElevenLabs_test_${i}.mp3`);
+    fs.writeFileSync(f, tone(3));
+    fs.utimesSync(f, now - 400 + i * 60, now - 400 + i * 60);
+  }
+  r = await node("collect-audio.mjs", [col, "--from", dl], noKey);
+  check("collect: shows the plan and copies nothing without --apply", r.code === 0 && r.out.includes("init  <-  ElevenLabs_test_0.mp3") && !fs.existsSync(path.join(col, "voice")), r.out);
+  r = await node("collect-audio.mjs", [col, "--from", dl, "--apply"], noKey);
+  check("collect: --apply copies oldest download to the first line", r.code === 0 && fs.existsSync(path.join(col, "voice", "init.mp3")) && fs.existsSync(path.join(dl, "ElevenLabs_test_0.mp3")), r.out);
+  fs.writeFileSync(path.join(dl, "ElevenLabs_test_extra.mp3"), tone(3));
+  fs.rmSync(path.join(col, "voice", "ulap.mp3"));
+  r = await node("collect-audio.mjs", [col, "--from", dl], noKey);
+  check("collect: a different number of files and lines stops with exit code 5", r.code === 5, r.out);
+  r = await node("voice.mjs", [col], noKey);
+  check("collect then voice: the copied files are accepted", r.code === 3 && r.out.includes("missing  ulap"), r.out);
 
   // ---- 5. the gates catch deliberate defects
   const bad = path.join(tmp, "bad");

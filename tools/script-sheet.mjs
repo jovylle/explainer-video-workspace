@@ -22,8 +22,8 @@ out.push("");
 out.push(`1. Open ${TTS} (log in to your own ElevenLabs account).`);
 out.push("2. Pick your voice (top-left of the text box) and your model (right side, under Model). Keep the same voice and model for every line.");
 out.push("3. For each line below: clear the text box, paste the text, press Generate, then download the audio.");
-out.push(`4. Save each download in the folder \`projects/${id}/voice/\` with the exact file name shown. (Create the folder if it does not exist.)`);
-out.push("5. Tell your agent when all files are saved.");
+out.push("4. Do the lines in order (line 1 first). Leave the downloads in your normal Downloads folder.");
+out.push('5. When all lines are downloaded, tell your agent "done download". It finds the files and shows you which file goes to which line before using them.');
 out.push("");
 let n = 0;
 for (const s of v.shots) {
@@ -31,7 +31,7 @@ for (const s of v.shots) {
   n++;
   const room = s.end - s.start - 0.5;
   const done = have("voice", s.id);
-  out.push(`## Line ${n}: save as \`projects/${id}/voice/${s.id}.mp3\`  ${done ? "(already saved)" : ""}`);
+  out.push(`## Line ${n} (${s.id})  ${done ? "(audio already saved)" : ""}`);
   out.push(`Length goal: at most ${room.toFixed(1)} seconds of speech (${s.narration.length} characters).`);
   out.push("");
   out.push("```");
@@ -46,10 +46,10 @@ if (cues.length) {
   out.push("---");
   out.push("");
   out.push(`## Optional: real sound effects (${SFX})`);
-  out.push("Without these, the video uses simple placeholder sounds. To use real ones, paste each prompt on the Sound Effects page, set the length, generate, download, and save as shown.");
+  out.push("Without these, the video uses simple placeholder sounds. To use real ones, paste each prompt on the Sound Effects page, set the length, generate and download, in this order, then say \"done download sfx\".");
   out.push("");
   for (const c of cues) {
-    out.push(`- \`projects/${id}/sfx/${c.id}.mp3\`  (${c.duration}s) ${have("sfx", c.id) ? "(already saved) " : ""}: ${c.prompt}`);
+    out.push(`- ${c.id} (${c.duration}s) ${have("sfx", c.id) ? "(already saved) " : ""}: ${c.prompt}`);
   }
   out.push("");
 }

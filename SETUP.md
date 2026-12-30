@@ -44,10 +44,10 @@ No API key is needed. You use the ElevenLabs website with your own account, and 
    1. Paste the text into the big text box (red 1).
    2. Pick a voice (orange 2). Use the same voice for every line. For Tagalog, search the voice library for "Filipino" or "Tagalog" and listen first: https://elevenlabs.io/app/voice-library
    3. Pick a model (blue 3). Try a short line first and listen: models differ in how well they speak Tagalog. Set Language to Filipino or Auto (green 4).
-   4. Press Generate, listen, then download the audio.
-   5. Save it as `projects/<id>/voice/<shot-id>.mp3` (the sheet shows the exact name).
-4. **Optional real sound effects:** the sheet also lists sound-effect prompts. The user can make them at https://elevenlabs.io/app/sound-effects and save them as `projects/<id>/sfx/<cue-id>.mp3`. Without them the video uses simple placeholder sounds.
-5. The user says "saved". The agent runs `npm run make -- projects/<id> --engine <engine>`. If a file is missing it stops with exit code 3 and names the file: show the sheet again.
+   4. Press Generate, listen, then download the audio. Do the lines in order (line 1 first). You can leave the files in your normal Downloads folder.
+   5. When all lines are downloaded, tell the agent "done download". The agent runs `npm run collect projects/<id>`, which looks only at audio files downloaded in the last 90 minutes in your Downloads folder, shows which file goes to which line, and (after your OK) copies them into `projects/<id>/voice/`. If you made extra tries, the agent asks which to keep. You can also save the files into that folder yourself, or drag them into the chat.
+4. **Optional real sound effects:** the sheet also lists sound-effect prompts. The user can make them at https://elevenlabs.io/app/sound-effects, download them the same way, and say "done download": the agent runs `npm run collect projects/<id> -- --kind sfx`. Without them the video uses simple placeholder sounds.
+5. After "done download", the agent runs `npm run collect projects/<id>`, shows the plan (which file goes to which line, with lengths), and only after the user agrees runs it again with `--apply`. Then `npm run make -- projects/<id> --engine <engine>`. If a file is missing, make stops with exit code 3 and names the line: show the sheet again. If the Downloads folder is not where the browser saves files, ask the user and pass `--from <folder>`.
 
 Voice is billed to **your** ElevenLabs account (credits per character). The agent never needs your password or a key.
 
