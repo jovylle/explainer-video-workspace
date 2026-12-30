@@ -185,6 +185,19 @@ try {
   const vj = fs.existsSync(path.join(one, "build", "voice.json")) ? readJSON(path.join(one, "build", "voice.json")) : null;
   check("full narration: one file is split into one clip per shot", r.code === 0 && r.out.includes("split") && vj && Object.keys(vj.shots).length === 4, r.out);
 
+  // ---- 4e. environment kit
+  for (const biome of ["barrio", "bundok"]) {
+    const ev = path.join(tmp, "env-" + biome);
+    fs.mkdirSync(ev, { recursive: true });
+    for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(ev, f));
+    r = await node("env-kit.mjs", [ev, "--biome", biome, "--seed", "2"], noKey);
+    check(`env-kit ${biome}: writes environment objects`, r.code === 0 && r.out.includes("environment objects"), r.out);
+    r = await node("spec-check.mjs", [ev], noKey);
+    check(`env-kit ${biome}: scene passes spec-check`, r.code === 0, r.out);
+    r = await node("geometry-gate.mjs", [ev], noKey);
+    check(`env-kit ${biome}: scene passes the geometry gate (nothing overlaps, nothing sinks)`, r.code === 0, r.out.slice(-400));
+  }
+
   // ---- 5. the gates catch deliberate defects
   const bad = path.join(tmp, "bad");
   fs.mkdirSync(bad);

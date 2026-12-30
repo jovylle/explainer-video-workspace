@@ -9,6 +9,7 @@ Goal: a viewer understands what is happening at a glance, and nothing looks awkw
 - Limited palette: a dark navy background, 3 to 6 main colors, one warm key light and, optionally, a cool rim light.
 - Characters (optional, via `glb`): about 1,500 to 4,000 triangles, 16 to 20 named jointed parts. Two small dark eye shapes, no mouth. Smooth skin and photoreal attempts read as uncanny. The reference character is built in `examples/lechon-godot/`.
 - Full resolution render (1080x1920).
+- Every video has a place around it: grass, trees with bark and branches, houses, far mountains. Use `npm run env-kit` (`docs/environment.md`).
 
 ## Shot rules
 

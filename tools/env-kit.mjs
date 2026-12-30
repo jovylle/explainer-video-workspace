@@ -99,9 +99,9 @@ function tuft(x, z, scale) {
 }
 function groundCover() {
   // dense near the camera, thinner far away
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 260; i++) {
     const x = rr(-14, 14), z = rr(-2, 14);
-    if (!blocked(x, z, 0.5)) (taken.push([x, z, 0.5]), tuft(x, z, rr(1.0, 1.7)));
+    if (!blocked(x, z, 0.45)) (taken.push([x, z, 0.45]), tuft(x, z, rr(1.4, 2.4)));
   }
   for (let i = 0; i < 40; i++) {
     const x = rr(-24, 24), z = rr(-22, 0);
@@ -135,7 +135,7 @@ function pine(x, z, h) {
     part(g, `br${i}`, "cylinder", [0.11 * s, L, 0.11 * s], [(L / 2) * Math.sin(ph) * Math.cos(a), y + (L / 2) * Math.cos(ph), -(L / 2) * Math.sin(ph) * Math.sin(a)], shade(bark, -0.15), {
       segments: 5, rot: [0, a / RAD, -ph / RAD], cast_shadow: false,
     });
-    part(g, `nd${i}`, "cone", [1.1 * s, 0.9 * s, 1.1 * s], [L * Math.sin(ph) * Math.cos(a), y + L * Math.cos(ph) + 0.1 * s, -L * Math.sin(ph) * Math.sin(a)], pick(["#2f6b3a", "#3c8048", "#2a5f35"]), { segments: 6, cast_shadow: false });
+    part(g, `nd${i}`, "cone", [1.9 * s, 0.7 * s, 1.9 * s], [L * Math.sin(ph) * Math.cos(a), y + L * Math.cos(ph) - 0.05 * s, -L * Math.sin(ph) * Math.sin(a)], pick(["#2f6b3a", "#3c8048", "#2a5f35"]), { segments: 6, cast_shadow: false });
   }
   for (let k = 0; k < 4; k++) { // top canopy, uneven tiers
     part(g, `tier${k}`, "cone", [(3.1 - k * 0.55) * s, 2.3 * s, (3.1 - k * 0.55) * s], [rr(-0.12, 0.12) * s, h * 0.5 + k * h * 0.14 + 1.0 * s, rr(-0.12, 0.12) * s], k % 2 ? "#3c8048" : "#2f6b3a", { segments: 7, rot: [0, rnd() * 50, 0] });
@@ -155,12 +155,12 @@ function palm(x, z, H) {
     cy += hs * Math.cos(t);
     if (i < n - 1) part(g, `ring${i}`, "cylinder", [r * 2.35, 0.07, r * 2.35], [cx, cy, 0], "#5d4a31", { segments: 7, cast_shadow: false });
   }
-  for (let i = 0; i < 9; i++) { // fronds: dark rib plus broad leaf blade, drooping
-    const a = (i / 9) * 360 * RAD + rr(-0.2, 0.2), d = rr(18, 50) * RAD, L = rr(2.4, 3.1);
+  for (let i = 0; i < 11; i++) { // fronds: dark rib plus broad leaf blade, drooping
+    const a = (i / 11) * 360 * RAD + rr(-0.2, 0.2), d = rr(16, 48) * RAD, L = rr(3.8, 5.0);
     const ox = (L / 2) * Math.cos(d) * Math.cos(a), oy = -(L / 2) * Math.sin(d), oz = -(L / 2) * Math.cos(d) * Math.sin(a);
     const rot = [0, a / RAD, -d / RAD];
     part(g, `rib${i}`, "box", [L, 0.06, 0.07], [cx + ox, cy + 0.15 + oy, oz], "#3f6b2b", { rot, cast_shadow: false });
-    part(g, `leaf${i}`, "box", [L * 0.96, 0.03, 0.62], [cx + ox, cy + 0.15 + oy + 0.02, oz], pick(["#4f9a35", "#5fae3f", "#3f8a2f"]), { rot });
+    part(g, `leaf${i}`, "box", [L * 0.96, 0.03, 1.0], [cx + ox, cy + 0.15 + oy + 0.02, oz], pick(["#4f9a35", "#5fae3f", "#3f8a2f"]), { rot });
   }
   for (let i = 0; i < 3; i++) part(g, `nut${i}`, "sphere", [0.3, 0.3, 0.3], [cx + Math.cos(i * 2.1) * 0.25, cy - 0.15, Math.sin(i * 2.1) * 0.25], "#6b8f2f", { segments: 6, cast_shadow: false });
   return g;
@@ -225,7 +225,7 @@ function bahay(x, z, yaw) {
   const pots = [-2.6, -1.9, -1.2, 1.2, 1.9, 2.6];
   pots.forEach((px, i) => {
     const pzz = d / 2 + 2.9 + (i % 2) * 0.4;
-    part(g, `pot${i}`, "cone", [0.46, 0.42, 0.46], [px, 0.21, pzz], "#b8602f", { segments: 7, rot: [180, 0, 0], cast_shadow: false });
+    part(g, `pot${i}`, "cylinder", [0.46, 0.4, 0.46], [px, 0.2, pzz], "#b8602f", { segments: 7, cast_shadow: false });
     part(g, `leaf${i}a`, "sphere", [0.6, 0.5, 0.6], [px, 0.62, pzz], pick(["#3f8a2f", "#4f9a35"]), { segments: 6, cast_shadow: false });
     part(g, `leaf${i}b`, "sphere", [0.4, 0.35, 0.4], [px + 0.1, 0.9, pzz], "#5fae3f", { segments: 6, cast_shadow: false });
     if (i % 2 === 0) part(g, `bloom${i}`, "sphere", [0.16, 0.16, 0.16], [px, 1.05, pzz + 0.1], pick(["#c76bff", "#ff7aa8"]), { segments: 5, cast_shadow: false });
@@ -265,7 +265,7 @@ function farField() {
       taken.push([cx, cz, 13]);
       for (let i = 0; i < 6; i++) {
         const r = 11 - i * 1.5;
-        part(far, `tr${c}_${i}`, "cylinder", [r * 2.2, 0.7, r * 1.7], [cx, 0.35 + i * 0.7, cz], i % 2 ? "#9bc23a" : "#6fa83a", { segments: 9, cast_shadow: false });
+        part(far, `tr${c}_${i}`, "cylinder", [r * 2.8, 0.55, r * 1.5], [cx + Math.sin(i * 1.7) * 1.2, 0.27 + i * 0.55, cz - i * 0.9], i % 2 ? "#9bc23a" : "#6fa83a", { segments: 9, cast_shadow: false });
       }
     }
   }
@@ -279,12 +279,12 @@ function farField() {
 farField();
 if (biome === "barrio") {
   let ok = 0;
-  for (const [xr, zr] of [[[-26, -12], [-18, -6]], [[10, 26], [-22, -8]]]) {
+  for (const [xr, zr] of [[[-19, -10], [-14, -5]], [[9, 20], [-20, -9]]]) {
     const pos = spot(7.5, xr, zr);
     if (pos) (bahay(pos[0], pos[1], rr(-12, 12) + (pos[0] < 0 ? 15 : -15)), ok++);
   }
   if (ok < 1) log("note: no room for a house (stage or --clear too large)");
-  for (let i = 0; i < 12; i++) { const q = spot(3.2, [-34, 34], [-34, 4]); if (q) palm(q[0], q[1], rr(7, 11)); }
+  for (let i = 0; i < 12; i++) { const q = spot(5.4, [-34, 34], [-34, 4]); if (q) palm(q[0], q[1], rr(7, 11)); }
   for (let i = 0; i < 4; i++) { const q = spot(5.2, [-30, 30], [-30, -2]); if (q) broadleaf(q[0], q[1], rr(6, 8)); }
   } else {
   // curving road: from the camera side up the valley
@@ -316,6 +316,7 @@ if (biome === "barrio") {
     const x = px + bx * rr(2.8, 3.8) * -1, z = pz + rr(-1, 1);
     if (rocks.some(([rx, rz]) => Math.hypot(rx - x, rz - z) < 2.2) || taken.some(([tx, tz, tr]) => tr < 1 && Math.hypot(tx - x, tz - z) < tr + 1.2)) continue;
     rocks.push([x, z]);
+    taken.push([x, z, 1.2]);
     const g = group("rock", [x, 0, z]);
     const rh = rr(0.5, 0.9);
     part(g, "a", "sphere", [rr(0.7, 1.4), rh, rr(0.7, 1.3)], [0, rh * 0.47, 0], pick(["#d9d2c3", "#c8c0b0", "#bfb8a8"]), { segments: 5, rot: [0, rnd() * 90, 0] });
@@ -334,7 +335,7 @@ scene.objects = [...objs, ...keep];
 scene.background = P.sky;
 if (args.lighting || !scene.lights?.length) {
   scene.ambient = { color: P.ambient, energy: 0.85 };
-  scene.lights = [{ type: "directional", color: P.key, energy: 1.5, rot: [-48, 28, 0] }];
+  scene.lights = [{ type: "directional", color: P.key, energy: 1.25, rot: [-48, 28, 0] }];
 }
 writeJSON(path.join(p.dir, "scene.json"), scene);
 log(`PASS  env-kit: ${objs.length} environment objects (${biome}, seed ${seed}) written to ${path.join(path.basename(p.dir), "scene.json")}. Next: npm run spec, npm run gate, then render stills.`);
