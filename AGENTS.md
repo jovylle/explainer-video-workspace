@@ -13,11 +13,11 @@ Read `docs/spec.md` once. It is the contract.
 
 ## The loop for a new video
 
-1. `npm run env` and read the result. It says which engine suits this machine. If it shows a FAIL, fix that first using `SETUP.md`. The user needs an ElevenLabs account (not a key): if they have none, send them to https://elevenlabs.io first (`SETUP.md` section 3).
+1. `npm run env` and read the result. It says which engine suits this machine. If it shows a FAIL, fix that first using `SETUP.md`. ElevenLabs is not part of setup. Only when the video needs voice (step 5), ask whether the user has an account and, if not, let them do the quick sign-up then.
 2. Ask the user only what you cannot decide: the topic and, if unclear, the length. Defaults: Tagalog (`language: "tl"`), 24 s, 4 to 6 shots, engine from step 1.
 3. `cp -R examples/ulan projects/<id>` (use a lowercase id with `-`). Rewrite `video.json` (story, narration, sound effects) and `scene.json` (objects, tracks, camera, labels) for the new topic. Reuse the example's structure; change content, not structure.
 4. `npm run spec projects/<id>` and `npm run gate projects/<id>` until both print PASS. The gate finds overlaps, objects below the ground, snaps and framing problems without rendering.
-5. **The user makes the voice on the ElevenLabs website; you hand them the script.**
+5. **The user makes the voice on the ElevenLabs website; you hand them the script.** First time only: ask whether they already have an ElevenLabs account. If not, they do the quick sign-up at https://elevenlabs.io now (free plan exists), then continue.
    1. Run `npm run script projects/<id>` and **paste its whole output into the chat** (the user cannot see tool output). It lists each narration line, the file name to save, and the link https://elevenlabs.io/app/speech-synthesis/text-to-speech .
    2. Show the picture `docs/elevenlabs-playground.png` (embed it by absolute path) and say: 1 = paste the text, 2 = pick the voice (same for every line), 3 = pick the model and press Generate, 4 = language. Then download it (line 1 first, in order). Full steps: `SETUP.md` section 3.
    3. Wait for the user to say "done download". Run `npm run collect projects/<id>`: it looks only at audio files from the last 90 minutes in the Downloads folder and prints a plan (file to line, with lengths). Paste the plan in the chat. If it says CHECK or the file count differs from the line count (exit code 5), ask the user, then use `--use <numbers>`. When the user agrees, run it again with `--apply` (it copies; the originals stay in Downloads). Exit code 4 means no recent audio: ask where the browser saves files and pass `--from <folder>`. Never read other files in Downloads.

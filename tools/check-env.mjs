@@ -81,7 +81,7 @@ fs.existsSync(three) ? pass("engines/three dependencies installed") : warn("engi
 // --- ElevenLabs (name only)
 // Default workflow: the user makes the audio on the ElevenLabs website. No API key is needed.
 if (process.env.ELEVENLABS_API_KEY) pass("ELEVENLABS_API_KEY is set (value not shown): API path is available, the website path also works");
-else log("INFO  No API key: audio is made on the ElevenLabs website (SETUP.md section 3). The user needs an ElevenLabs account, not a key.");
+else log("INFO  No API key: audio is made on the ElevenLabs website (SETUP.md section 3). Nothing to set up now; the account sign-up happens when the first video needs a voice.");
 
 // --- recommendation
 log("");

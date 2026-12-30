@@ -31,7 +31,7 @@ New machine? Tell your agent (T3 Code, Claude Code, Codex):
 
 It clones the repo, adds it as a project and checks your machine. Or do it by hand:
 
-1. Follow `SETUP.md` (install Node, ffmpeg, an engine; register an ElevenLabs account).
+1. Follow `SETUP.md` (install Node, ffmpeg, an engine). ElevenLabs sign-up comes later, when your first video needs a voice.
 2. `npm run env` tells you which engine suits your machine. `npm run check` proves the tools work.
 3. Ask your agent: "Make a 24 second Tagalog explainer about `<topic>`. Follow `AGENTS.md`."
 

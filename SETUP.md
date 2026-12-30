@@ -1,6 +1,6 @@
 # Setup (for you and your agent)
 
-You will do two things yourself: create an ElevenLabs account and copy its key into a file. Your agent does the rest.
+Your agent installs the tools (it asks before each install). The only thing you do yourself is make the voice on the ElevenLabs website when your first video needs it: a quick free sign-up, no API key. The agent tells you exactly what to paste.
 
 ## 1. Tell your agent
 
@@ -38,7 +38,7 @@ No API key is needed. You use the ElevenLabs website with your own account, and 
 
 ![ElevenLabs Text to Speech page: 1 paste text, 2 pick voice, 3 pick model, 4 language](docs/elevenlabs-playground.png)
 
-1. **Account (once).** Tell the user to register at https://elevenlabs.io (a free plan exists; check their pricing page for current limits) and open the Text to Speech page: https://elevenlabs.io/app/speech-synthesis/text-to-speech . Their guide: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech
+1. **Account (first time only, when the video needs voice).** Ask: "Do you already have an ElevenLabs account?" If not, tell the user to do the quick sign-up at https://elevenlabs.io (a free plan exists; check their pricing page for current limits). Then open the Text to Speech page: https://elevenlabs.io/app/speech-synthesis/text-to-speech . Their guide: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech
 2. **Show the script.** Run `npm run script projects/<id>`. It prints, for each line of narration, the exact text to paste and the file name to save. Put that output in the chat for the user, not only in a tool result.
 3. **The user does this for each line** (the picture shows where):
    1. Paste the text into the big text box (red 1).
