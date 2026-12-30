@@ -27,7 +27,7 @@ One command runs the chain: `npm run make -- projects/<id> --engine godot`.
 
 New machine? Tell your agent (T3 Code, Claude Code, Codex):
 
-> Follow https://github.com/jovylle/explainer-video-workspace/blob/main/gitclone-t3-setup.md so this machine has the workspace ready.
+> Follow https://github.com/jovylle/explainer-video-workspace/blob/main/gitclone-t3-setup.md so this machine has the workspace ready, then open a new T3 thread to make a sample explainer about how Filipinos make lechon baboy.
 
 It clones the repo, adds it as a project and checks your machine. Or do it by hand:
 
