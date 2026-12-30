@@ -67,11 +67,32 @@ export function trs(pos, rot, scale) {
 }
 
 /** Evaluate the whole scene at time t. Returns { objects: {id: state}, camera }. */
+// Still objects (no track on them or on a parent) never change: compute them once per scene and reuse them.
+const stillCache = new WeakMap();
+function stillSet(scene) {
+  let c = stillCache.get(scene);
+  if (c) return c;
+  const tracked = new Set((scene.tracks || []).map((t) => t.target));
+  const byId = new Map(scene.objects.map((o) => [o.id, o]));
+  const moving = (o) => {
+    for (let c2 = o; c2; c2 = c2.parent ? byId.get(c2.parent) : null) if (tracked.has(c2.id)) return true;
+    return false;
+  };
+  c = { still: new Set(scene.objects.filter((o) => !moving(o)).map((o) => o.id)), done: new Map() };
+  stillCache.set(scene, c);
+  return c;
+}
+
 export function evalScene(scene, t) {
   const tracks = new Map();
   for (const tr of scene.tracks || []) tracks.set(`${tr.target}.${tr.prop}`, tr);
   const out = {};
+  const sc = stillSet(scene);
   for (const o of scene.objects) {
+    if (sc.still.has(o.id) && sc.done.has(o.id)) {
+      out[o.id] = sc.done.get(o.id);
+      continue;
+    }
     const get = (prop, dflt) => {
       const tr = tracks.get(`${o.id}.${prop}`);
       if (tr) return sampleKeys(tr.keys, t, KIND[prop]);
@@ -92,6 +113,7 @@ export function evalScene(scene, t) {
     st.world = parent ? mul(parent.world, local) : local;
     st.visibleWorld = st.visible && (!parent || parent.visibleWorld);
     out[o.id] = st;
+    if (sc.still.has(o.id)) sc.done.set(o.id, st);
   }
   const cam = scene.camera;
   const pos = sampleKeys(cam.keys, t, "vec", "pos");

@@ -32,6 +32,9 @@ function ancestors(id) {
   return s;
 }
 const anc = new Map(objs.map((o) => [o.id, ancestors(o.id)]));
+// Objects that move (a track on them or on a parent). Pairs of two still objects are checked once, at frame 0.
+const tracked = new Set((p.sceneSpec.tracks || []).map((t) => t.target));
+const dynamic = new Set(objs.filter((o) => tracked.has(o.id) || [...anc.get(o.id)].some((a) => tracked.has(a))).map((o) => o.id));
 
 function obb(st) {
   const o = st.def;
@@ -44,7 +47,7 @@ function obb(st) {
     return { dir: v.map((x) => x / len), len };
   });
   const half = [0, 1, 2].map((c) => Math.max((size[c] * sh[c] * ax[c].len) / 2, o.shape === "plane" && c === 1 ? 0.001 : 0));
-  return { c: [M[12], M[13], M[14]], axes: ax.map((a) => a.dir), half };
+  return { c: [M[12], M[13], M[14]], axes: ax.map((a) => a.dir), half, rad: Math.hypot(...half) };
 }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -102,6 +105,7 @@ function note(type, key, t, info) {
   }
 }
 
+const staticBox = new Map();
 let prev = null;
 for (let f = 0; f < frames; f++) {
   const t = f / fps;
@@ -110,15 +114,26 @@ for (let f = 0; f < frames; f++) {
   for (const o of objs) {
     const s = st.objects[o.id];
     if (!s.visibleWorld || o.shape === "group") continue;
-    boxes.set(o.id, obb(s));
+    if (f > 0 && !dynamic.has(o.id) && staticBox.has(o.id)) boxes.set(o.id, staticBox.get(o.id));
+    else {
+      const bx = obb(s);
+      boxes.set(o.id, bx);
+      if (!dynamic.has(o.id)) staticBox.set(o.id, bx);
+    }
   }
   // overlaps
   const ids = [...boxes.keys()];
-  for (let i = 0; i < ids.length; i++)
-    for (let j = i + 1; j < ids.length; j++) {
-      const a = byId.get(ids[i]);
+  const first = f === 0 ? ids : ids.filter((id) => dynamic.has(id)); // later frames: only pairs that include a moving object
+  for (let i = 0; i < first.length; i++)
+    for (let j = f === 0 ? i + 1 : 0; j < ids.length; j++) {
+      const a = byId.get(first[i]);
       const b = byId.get(ids[j]);
+      if (f > 0 && (a === b || (dynamic.has(b.id) && b.id < a.id))) continue;
       if (a.parent && a.parent === b.parent) continue;
+      if (a.terrain || b.terrain) continue; // things stand on terrain; sinking is caught by the below-ground check
+      if (f > 0 && !dynamic.has(a.id) && !dynamic.has(b.id)) continue;
+      const A = boxes.get(a.id), B = boxes.get(b.id);
+      if (Math.hypot(A.c[0] - B.c[0], A.c[1] - B.c[1], A.c[2] - B.c[2]) > A.rad + B.rad) continue;
       if (anc.get(a.id).has(b.id) || anc.get(b.id).has(a.id)) continue;
       if ((a.overlap_ok || []).includes(b.id) || (b.overlap_ok || []).includes(a.id)) continue;
       const depth = penetration(boxes.get(a.id), boxes.get(b.id));
@@ -127,14 +142,14 @@ for (let f = 0; f < frames; f++) {
   // sinking below ground
   for (const [id, box] of boxes) {
     const o = byId.get(id);
-    if (o.below_ground_ok) continue;
+    if (o.below_ground_ok || (f > 0 && !dynamic.has(id))) continue;
     const y = minY(box);
     if (y < -TOL) note("below-ground", id, t, { a: id, value: -y });
   }
   // snaps
   if (prev) {
     for (const o of objs) {
-      if (o.snap_ok) continue;
+      if (o.snap_ok || !dynamic.has(o.id)) continue;
       const s = st.objects[o.id];
       const q = prev.objects[o.id];
       if (!s.visibleWorld || !q.visibleWorld) continue;

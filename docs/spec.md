@@ -105,6 +105,7 @@ Rules (checked by `tools/spec-check.mjs`):
 | `cast_shadow` | Default `true`. Set `false` for small floating things (vapour, rain, sparks), glowing objects and clouds: their shadows leave dark blotches on what is below. |
 | `overlap_ok` | List of object ids this object may touch or intersect (geometry gate). |
 | `snap_ok` | `true` when the object may jump in one frame (rain respawn). |
+| `terrain` | `true` for the ground itself: other objects may touch or sit in it without an overlap finding (their feet still must not go below y = 0). |
 | `below_ground_ok` | `true` for objects that may go below y = 0 (sea floor, buried things). |
 | `keep_in_frame` | `true` when the object must stay inside the camera view while visible (geometry gate). |
 
