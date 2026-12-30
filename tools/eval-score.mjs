@@ -24,7 +24,7 @@ const rows = [
   ["total 15 to 45 seconds", v.duration >= 15 && v.duration <= 45],
   ["each narration is 4 to 18 words", v.shots.every((x) => words(x.narration) >= 4 && words(x.narration) <= 18)],
   ["at least 3 sound effects and an ambience", v.shots.flatMap((x) => x.sfx || []).length >= 3 && !!v.ambience?.prompt],
-  ["8 to 80 story objects (env_ objects from the environment kit do not count)", (n => n >= 8 && n <= 80)(s.objects.filter((o) => !String(o.id).startsWith("env_")).length)],
+  ["8 to 80 story objects (env_ and face_ objects from the kits do not count)", (n => n >= 8 && n <= 80)(s.objects.filter((o) => !/^(env|face)_/.test(String(o.id))).length)],
   ["at least 5 animation tracks", (s.tracks || []).length >= 5],
   ["camera moves (3 or more keys)", s.camera.keys.length >= 3],
   ["at least 3 labels", (s.labels || []).length >= 3],

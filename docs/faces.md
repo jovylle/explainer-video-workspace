@@ -87,7 +87,7 @@ npm run faces -- projects/<id> --parent maria_head --name maria --style woman --
 - Long hair hangs to about 1.4 head heights below the top of the head. Leave at least 1.85 head heights between stacked heads, and pass `--touch <torso>` when the hair rests on a torso.
 - `--hair-style` with `--look classic` is an error: classic keeps its own hair.
 
-Weak spots: in close-ups the back hem shows as dark points above the shoulders; the fringe wedges are all about the same length; twintails are mostly hidden in a straight front view; the shine band reads as a hairband rather than a soft gloss.
+Weak spots: in close-ups the back hem shows as dark points above the shoulders; the fringe wedges are all about the same length; twintails and the ponytail are mostly hidden in a straight front view (the ponytail sits at the nape, so the woman reads as long side locks); the shine band reads as a hairband rather than a soft gloss.
 
 ## Orientation
 
@@ -135,7 +135,7 @@ Blinks are added on top of any emotion. Talking opens the mouth on top of the em
 2. Pick one emotion per story beat from the table. Write them in `faces.json` (one entry per character) with times that match `video.json` shots, for example the start of a shot + 0.3 s. Keep at most one change every 2 s.
 3. Use `--talk <shot-ids>` only for the character who speaks in those shots; the others listen (no talk).
 4. Run `npm run spec` and `npm run gate`. Then take stills at moments after each emotion change (change time + 0.4 s) and look at the faces.
-5. Frame faces big enough: in a close-up the head should be 250 to 450 px tall (camera 2.5 to 4 m from a 0.9 m head, fov 40 to 45). In a wide shot under 80 px, the emotion does not read.
+5. Frame faces big enough: in a close-up the head should be 250 to 450 px tall (camera 5 to 7 m from a 0.9 m head at fov 45; at 3 m the head is about 680 px and the crop gets tight). In a wide shot under 80 px, the emotion does not read.
 
 ## Keeping the gate clean
 

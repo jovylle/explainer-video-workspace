@@ -44,7 +44,7 @@ if (voices.length) {
   const ins = voices.flatMap((s) => ["-i", abs(s.file)]);
   const parts = voices.map((s, i) => `[${i}:a]${ST},adelay=${Math.round(s.start * 1000)}|${Math.round(s.start * 1000)}[v${i}]`);
   const mixIn = voices.map((_, i) => `[v${i}]`).join("");
-  const graph = voices.length > 1 ? `${parts.join(";")};${mixIn}amix=inputs=${voices.length}:normalize=0:duration=longest,apad,atrim=0:${dur}[o]` : `${parts[0]};[v0]apad,atrim=0:${dur}[o]`;
+  const graph = voices.length > 1 ? `${parts.join(";")};${mixIn}amix=inputs=${voices.length}:normalize=0:duration=longest,apad=whole_dur=${dur},atrim=0:${dur}[o]` : `${parts[0]};[v0]apad=whole_dur=${dur},atrim=0:${dur}[o]`;
   ff([...ins, "-filter_complex", graph, "-map", "[o]", "-ar", "48000", "-ac", "2", voiceStem], "voice stem");
   voiceLufs = lufs(voiceStem).i;
 }
@@ -59,21 +59,21 @@ sfx.cues.forEach((c, k) => {
   const idx = bed.length;
   bedIns.push("-i", file);
   const delay = Math.round(c.t * 1000);
-  const loop = c.kind === "ambience" && c.duration < dur ? `aloop=loop=-1:size=2147483647,atrim=0:${dur},` : "";
+  const loop = c.kind === "ambience" && c.duration < dur ? `aloop=loop=-1:size=${Math.ceil(c.duration * 48000) + 4800},atrim=0:${dur},` : "";
   bed.push(`[${idx}:a]${ST},${loop}volume=${gain.toFixed(1)}dB,adelay=${delay}|${delay}[b${idx}]`);
 });
 let bedStem = null;
 if (bed.length) {
   bedStem = path.join(work, "bed_stem.wav");
   const mixIn = bed.map((_, i) => `[b${i}]`).join("");
-  const graph = `${bed.join(";")};${mixIn}amix=inputs=${bed.length}:normalize=0:duration=longest,apad,atrim=0:${dur}[o]`;
+  const graph = `${bed.join(";")};${mixIn}amix=inputs=${bed.length}:normalize=0:duration=longest,apad=whole_dur=${dur},atrim=0:${dur}[o]`;
   ff([...bedIns, "-filter_complex", graph, "-map", "[o]", "-ar", "48000", "-ac", "2", bedStem], "bed stem");
 }
 
 // 3. final mix (bed ducks under the voice), loudness normalise, pad or trim to duration
 const finalWav = path.join(p.build, "audio.wav");
 const finalM4a = path.join(p.build, "audio.m4a");
-const tail = `loudnorm=I=-16:TP=-1.5:LRA=11,apad,atrim=0:${dur},aresample=48000`;
+const tail = `loudnorm=I=-16:TP=-1.5:LRA=11,apad=whole_dur=${dur},atrim=0:${dur},aresample=48000`;
 if (voiceStem && bedStem) {
   const g = `[0:a]asplit=2[vo][vs];[1:a][vs]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=300[bd];[vo][bd]amix=inputs=2:normalize=0:duration=longest,${tail}[o]`;
   ff(["-i", voiceStem, "-i", bedStem, "-filter_complex", g, "-map", "[o]", "-ac", "2", "-ar", "48000", finalWav], "final mix");
