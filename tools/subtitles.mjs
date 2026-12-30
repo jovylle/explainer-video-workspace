@@ -35,7 +35,7 @@ function chunk(words) {
   let ws = [];
   const flush = () => {
     if (!ws.length) return;
-    out.push({ start: ws[0].start, end: ws[ws.length - 1].end, lines: lines.filter(Boolean) });
+    out.push({ start: ws[0].start, end: ws[ws.length - 1].end, lines: lines.filter(Boolean), ws });
     lines = [""];
     ws = [];
   };
@@ -52,7 +52,19 @@ function chunk(words) {
     if (SENT_END.test(w.word)) flush();
   }
   flush();
-  return out;
+  // a lone last word on its own caption looks bad: pull one word over from the caption before it
+  for (let i = 1; i < out.length; i++) {
+    const p = out[i - 1], c = out[i];
+    if (c.ws.length === 1 && p.ws.length > 2 && !SENT_END.test(p.ws[p.ws.length - 1].word)) {
+      c.ws.unshift(p.ws.pop());
+      for (const x of [p, c]) {
+        const l = [""];
+        for (const w of x.ws) { const n = l[l.length - 1] ? l[l.length - 1] + " " + w.word : w.word; if (n.length <= MAXLINE || l.length > 1) l[l.length - 1] = n; else l.push(w.word); }
+        x.lines = l; x.start = x.ws[0].start; x.end = x.ws[x.ws.length - 1].end;
+      }
+    }
+  }
+  return out.map(({ ws, ...r }) => r);
 }
 
 const subs = [];

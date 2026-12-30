@@ -189,7 +189,7 @@ for (const s of v.shots) {
     words = readJSON(meta).words;
     log(`cached   ${s.id}`);
   } else {
-    words = provider === "say" ? sayVoice(s.narration, file) : await elevenlabs(s.narration, file, voiceId, 1);
+    words = provider === "say" ? sayVoice(spoken(s.narration), file) : await elevenlabs(s.narration, file, voiceId, 1);
     let dur = mediaDuration(file);
     const room = s.end - 0.4 - s.start - LEAD;
     if (dur > room && provider === "elevenlabs" && !args["no-fit"]) {

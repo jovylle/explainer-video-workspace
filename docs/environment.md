@@ -54,3 +54,12 @@ Do not copy photos into the repo. The kit is the way to reproduce this look.
 ## Extending the kit
 
 If a story needs something the kit does not have (a market stall, a river, a fence), build it as ONE `group` object plus parts that all name that group as `parent` (parts of the same group never count as overlapping each other), place it with the same rules: stay out of the stage circle, keep 1 m from other props, and run the gate. Ask the user before changing `tools/env-kit.mjs`.
+
+## Notes from the palay test (for story objects)
+
+- Parts of one group never count against each other in the gate, even when groups are nested. `overlap_ok` on a group does nothing: list the exact child ids on each mesh object.
+- `keep_in_frame` covers the whole video and checks the box centre only. Use it only on things that are never cropped (a torso, one leaf per clump).
+- Props never grow in the camera lane (x within 2.5 m of the axis, z 1 to 15), and a wedge of grass sits in front of the usual camera. Keep your camera near the axis.
+- `npm run score` counts only story objects, not `env_` ones. Aim for 8 to 80.
+- Narration tags like `[chuckling]` are removed before the `say` test voice reads the text, so timing matches.
+- If `npm run spec` complains after you retimed shots, re-run `npm run voice` and `npm run subtitles` first: it reads the old `build/` files.

@@ -66,8 +66,10 @@ for (const o of scene.objects || []) if (!String(o.id).startsWith("env_") && o.s
 if (args.clear && args.clear !== true) for (const r of String(args.clear).split(";")) clearRects.push(r.split(",").map(Number));
 // sr: radius kept empty around the stage. Props (trees, houses) use --stage-radius; grass and flowers only keep 2.5 m free,
 // so the foreground near the camera is not bare.
+// Props (r > 0.6) also keep the camera lane (x within 2.5 m of the axis, z 1 to 15) free, so a trunk never fills the first frame.
 const blocked = (x, z, r, sr = stageR) =>
   Math.hypot(x, z) < sr + r ||
+  (r > 0.6 && Math.abs(x) < 2.5 + r && z > 1 - r && z < 15 + r) ||
   clearRects.some(([x0, z0, x1, z1]) => x > Math.min(x0, x1) - r && x < Math.max(x0, x1) + r && z > Math.min(z0, z1) - r && z < Math.max(z0, z1) + r) ||
   taken.some(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) < r + tr);
 function spot(r, xr, zr, tries = 60) {
@@ -110,6 +112,11 @@ function groundCover() {
   // dense near the camera, thinner far away
   for (let i = 0; i < 260; i++) {
     const x = rr(-14, 14), z = rr(-2, 14);
+    if (!blocked(x, z, 0.45, 2.5)) (taken.push([x, z, 0.45]), tuft(x, z, rr(1.3, 1.9)));
+  }
+  // a wedge in front of the usual camera (z 2 to 9, narrow to the stage) so the portrait view has grass at the bottom
+  for (let i = 0; i < 120; i++) {
+    const z = rr(2.5, 9), x = rr(-1, 1) * (0.8 + (10 - z) * 0.3);
     if (!blocked(x, z, 0.45, 2.5)) (taken.push([x, z, 0.45]), tuft(x, z, rr(1.3, 1.9)));
   }
   for (let i = 0; i < 40; i++) {

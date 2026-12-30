@@ -31,6 +31,8 @@ function ancestors(id) {
   }
   return s;
 }
+const rootOf = (o) => { let c = o; while (c && c.parent) c = byId.get(c.parent); return c && c !== o ? c.id : null; };
+const root = new Map(objs.map((o) => [o.id, rootOf(o)]));
 const anc = new Map(objs.map((o) => [o.id, ancestors(o.id)]));
 // Objects that move (a track on them or on a parent). Pairs of two still objects are checked once, at frame 0.
 const tracked = new Set((p.sceneSpec.tracks || []).map((t) => t.target));
@@ -129,7 +131,7 @@ for (let f = 0; f < frames; f++) {
       const a = byId.get(first[i]);
       const b = byId.get(ids[j]);
       if (f > 0 && (a === b || (dynamic.has(b.id) && b.id < a.id))) continue;
-      if (a.parent && a.parent === b.parent) continue;
+      if (a.parent && (a.parent === b.parent || root.get(a.id) === root.get(b.id))) continue; // parts of one group never count against each other
       if (a.terrain || b.terrain) continue; // things stand on terrain; sinking is caught by the below-ground check
       if (f > 0 && !dynamic.has(a.id) && !dynamic.has(b.id)) continue;
       const A = boxes.get(a.id), B = boxes.get(b.id);
