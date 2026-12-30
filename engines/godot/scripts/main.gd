@@ -780,7 +780,11 @@ func _build_captions() -> void:
 			continue
 		var t0 := _num(sh.get("start"), 0.0)
 		var t1 := _num(sh.get("end"), 0.0)
-		var nar := String(sh.get("narration", "")).strip_edges()
+		var nar := String(sh.get("narration", ""))
+		var tag_rx := RegEx.new()
+		tag_rx.compile("\\[[^\\]]*\\]")
+		nar = tag_rx.sub(nar, " ", true)
+		nar = " ".join(nar.split(" ", false)).strip_edges()
 		if nar == "" or t1 <= t0:
 			continue
 		var chunks := _wrap_caption(nar)

@@ -9,13 +9,13 @@ npm run env-kit -- projects/<id> --biome barrio     # lowland village
 npm run env-kit -- projects/<id> --biome bundok     # highland, pine forest, road, terraces
 ```
 
-Options: `--seed 1` (another seed gives another layout), `--stage-radius 5` (empty circle around the origin where your actors work), `--clear "x0,z0,x1,z1;x0,z0,x1,z1"` (more empty rectangles, for example where the camera path or a table goes), `--lighting` (also sets sky colour, ambient and sun; done automatically if the scene has no lights).
+Options: `--seed 1` (another seed gives another layout), `--stage-radius 5` (empty circle around the origin where your actors work), `--clear "x0,z0,x1,z1;x0,z0,x1,z1"` (more empty rectangles, for example where the camera path or a table goes), `--keep-lighting` (by default the kit sets the biome's sky colour, ambient light and sun, replacing the example's lights).
 
 - It adds objects whose ids start with `env_` and replaces older `env_` objects each time. Your own objects are never touched.
-- Put your story objects (the pig, the table, the tools) near the origin, inside the stage circle, **after** running the kit. Do not name your objects `env_...`.
+- Put your story objects (the pig, the table, the tools) within 2.5 m of the origin (grass is kept out of that circle; trees, houses and bigger props stay out of the larger `--stage-radius`), **after** running the kit. Do not name your objects `env_...`.
 - Camera: usually at +z looking toward -z. Close objects (grass blades, tree bark) must be 2 to 14 m from the camera, houses and trees 8 to 30 m, mountains far behind.
 - Then run `npm run spec` and `npm run gate`. They must pass. Take stills and look (step 6 of the loop).
-- A kit scene has 900 to 1600 objects. That is normal. Renders are slower than the plain examples (not measured yet), so do stills first.
+- A kit scene has 900 to 1600 objects. That is normal. Measured: 6 stills with Three.js `--compat` on an Intel Iris Xe laptop took about 2.5 s; the gate takes about 1 s.
 
 ## What each biome contains (so you can describe and check it)
 

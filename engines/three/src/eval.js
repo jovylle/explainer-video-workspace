@@ -163,7 +163,7 @@ export function wrapLines(text, max = MAX_LINE) {
 export function fallbackSubtitles(video) {
   const out = [];
   for (const shot of video?.shots || []) {
-    const text = String(shot?.narration ?? '').trim();
+    const text = String(shot?.narration ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(); // voice tags like [chuckling] are never shown
     if (!text) continue;
     const start = Number(shot.start);
     const end = Number(shot.end);

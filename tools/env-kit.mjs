@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Environment kit: fills a scene with a believable Philippine setting, so the agent does not hand-place hundreds of objects.
-// usage: node tools/env-kit.mjs <project-dir> --biome barrio|bundok [--seed 1] [--stage-radius 5] [--clear "x0,z0,x1,z1;..."] [--lighting]
+// usage: node tools/env-kit.mjs <project-dir> --biome barrio|bundok [--seed 1] [--stage-radius 5] [--clear "x0,z0,x1,z1;..."] [--keep-lighting]
 //   barrio : lowland village. Bright grass with patches, coconut palms, bahay na bato / bahay kubo with green roof,
 //            woven wall panels, wooden stairs, potted plants, a few mango-like trees, soft far hills and clouds.
 //   bundok : highland. Pine forest with bark and branches, a curving concrete road with poles, a concrete house,
@@ -16,9 +16,13 @@ import path from "node:path";
 import { loadProject, parseArgs, writeJSON, die, log } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2));
+if (args.help) {
+  console.log(fs.readFileSync(new URL(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//")).slice(0, 14).map((l) => l.slice(3)).join("\n"));
+  process.exit(0);
+}
 const dir = args._[0];
 const biome = args.biome;
-if (!dir || !["barrio", "bundok"].includes(biome)) die('usage: node tools/env-kit.mjs <project-dir> --biome barrio|bundok [--seed 1] [--stage-radius 5] [--clear "x0,z0,x1,z1;..."] [--lighting]');
+if (!dir || !["barrio", "bundok"].includes(biome)) die('usage: node tools/env-kit.mjs <project-dir> --biome barrio|bundok [--seed 1] [--stage-radius 5] [--clear "x0,z0,x1,z1;..."] [--keep-lighting]');
 const p = loadProject(dir);
 const scene = p.sceneSpec;
 const seed = Number(args.seed) || 1;
@@ -57,9 +61,13 @@ function part(parent, name, shape, size, pos, color, extra = {}) {
 // keep-out circles so nothing overlaps: [x, z, r]
 const taken = [];
 const clearRects = [];
+// your own objects (not env_) keep their space too, so grass never grows through them
+for (const o of scene.objects || []) if (!String(o.id).startsWith("env_") && o.shape !== "group" && !o.parent && o.pos && Math.hypot(o.pos[0], o.pos[2]) > 2.5) taken.push([o.pos[0], o.pos[2], Math.max(...(o.size || [1, 1, 1]).filter((_, i) => i !== 1)) / 2 + 0.3]);
 if (args.clear && args.clear !== true) for (const r of String(args.clear).split(";")) clearRects.push(r.split(",").map(Number));
-const blocked = (x, z, r) =>
-  Math.hypot(x, z) < stageR + r ||
+// sr: radius kept empty around the stage. Props (trees, houses) use --stage-radius; grass and flowers only keep 2.5 m free,
+// so the foreground near the camera is not bare.
+const blocked = (x, z, r, sr = stageR) =>
+  Math.hypot(x, z) < sr + r ||
   clearRects.some(([x0, z0, x1, z1]) => x > Math.min(x0, x1) - r && x < Math.max(x0, x1) + r && z > Math.min(z0, z1) - r && z < Math.max(z0, z1) + r) ||
   taken.some(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) < r + tr);
 function spot(r, xr, zr, tries = 60) {
@@ -81,7 +89,8 @@ const P = {
   const g = group("patches", [0, 0, 0]);
   for (let i = 0; i < 46; i++) {
     const w = rr(4, 14), d = rr(3, 11);
-    part(g, `p${i}`, "box", [w, 0.02, d], [rr(-45, 45), 0.01, rr(-95, 16)], pick(P.grass2), { cast_shadow: false });
+    const top = 0.004 + i * 0.0003; // every patch has its own height, so two patches never share a face (no flicker)
+    part(g, `p${i}`, "box", [w, top, d], [rr(-45, 45), top / 2, rr(-95, 16)], pick(P.grass2), { cast_shadow: false });
   }
 }
 function tuft(x, z, scale) {
@@ -101,16 +110,16 @@ function groundCover() {
   // dense near the camera, thinner far away
   for (let i = 0; i < 260; i++) {
     const x = rr(-14, 14), z = rr(-2, 14);
-    if (!blocked(x, z, 0.45)) (taken.push([x, z, 0.45]), tuft(x, z, rr(1.4, 2.4)));
+    if (!blocked(x, z, 0.45, 2.5)) (taken.push([x, z, 0.45]), tuft(x, z, rr(1.3, 1.9)));
   }
   for (let i = 0; i < 40; i++) {
     const x = rr(-24, 24), z = rr(-22, 0);
-    if (!blocked(x, z, 0.5)) (taken.push([x, z, 0.5]), tuft(x, z, rr(1.3, 2.2)));
+    if (!blocked(x, z, 0.5, 2.5)) (taken.push([x, z, 0.5]), tuft(x, z, rr(1.3, 2.2)));
   }
   // small flowers
   for (let i = 0; i < 18; i++) {
     const x = rr(-10, 10), z = rr(0, 12);
-    if (blocked(x, z, 0.4)) continue;
+    if (blocked(x, z, 0.4, 2.5)) continue;
     taken.push([x, z, 0.4]);
     const g = group("flower", [x, 0, z]);
     part(g, "stem", "cylinder", [0.025, 0.4, 0.025], [0, 0.2, 0], "#3f8a2f", { segments: 5, cast_shadow: false });
@@ -253,8 +262,8 @@ function farField() {
     const t = L / (layers - 1), z = -60 - L * 24;
     const n = 7 + L * 2;
     for (let i = 0; i < n; i++) {
-      const w = rr(32, 52) + L * 6, h = rr(15, 26) + L * 3, x = -110 + (i / (n - 1)) * 220 + rr(-8, 8);
-      const col = mix(P.far, P.farFade, 0.12 + t * 0.78);
+      const w = rr(30, 46) + L * 6, h = rr(11, 19) + L * 3, x = -110 + (i / (n - 1)) * 220 + rr(-8, 8);
+      const col = mix(P.far, P.farFade, 0.3 + t * 0.62);
       part(far, `m${L}_${i}`, "cone", [w, h, w], [x, h / 2 - 0.05, z + rr(-6, 6)], shade(col, rr(-0.06, 0.06)), { segments: pick([5, 6, 7]), rot: [0, rnd() * 70, 0], cast_shadow: false });
       part(far, `ms${L}_${i}`, "cone", [w * 0.5, h * 0.62, w * 0.5], [x + rr(-0.25, 0.25) * w, h * 0.31, z + 4], shade(col, 0.1), { segments: 5, rot: [0, rnd() * 70, 0], cast_shadow: false });
     }
@@ -270,7 +279,7 @@ function farField() {
     }
   }
   for (let i = 0; i < 9; i++) { // clouds
-    const x = rr(-90, 90), y = rr(26, 40), z = rr(-120, -70);
+    const x = rr(-90, 90), y = rr(24, 34), z = rr(-100, -72);
     for (let k = 0; k < 4; k++) part(far, `cl${i}_${k}`, "sphere", [rr(7, 12), rr(3, 5), rr(5, 8)], [x + k * 5 + rr(-2, 2), y + rr(-1, 1), z], "#ffffff", { segments: 6, cast_shadow: false, emissive: 0.5 });
   }
 }
@@ -279,7 +288,7 @@ function farField() {
 farField();
 if (biome === "barrio") {
   let ok = 0;
-  for (const [xr, zr] of [[[-19, -10], [-14, -5]], [[9, 20], [-20, -9]]]) {
+  for (const [xr, zr] of [[[-6, 6], [-21, -15]], [[9, 20], [-20, -9]]]) {
     const pos = spot(7.5, xr, zr);
     if (pos) (bahay(pos[0], pos[1], rr(-12, 12) + (pos[0] < 0 ? 15 : -15)), ok++);
   }
@@ -333,7 +342,7 @@ const keep = (scene.objects || []).filter((o) => !String(o.id).startsWith("env_"
 if (keep.some((o) => !String(o.id).startsWith("env_") && o.shape !== "group" && o.id === "ground")) log("note: your own object 'ground' exists as well as env_ground; delete one of them");
 scene.objects = [...objs, ...keep];
 scene.background = P.sky;
-if (args.lighting || !scene.lights?.length) {
+if (!args["keep-lighting"]) { // sky colour, ambient and sun of the biome (pass --keep-lighting to keep your own)
   scene.ambient = { color: P.ambient, energy: 0.85 };
   scene.lights = [{ type: "directional", color: P.key, energy: 1.25, rot: [-48, 28, 0] }];
 }

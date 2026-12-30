@@ -185,6 +185,17 @@ try {
   const vj = fs.existsSync(path.join(one, "build", "voice.json")) ? readJSON(path.join(one, "build", "voice.json")) : null;
   check("full narration: one file is split into one clip per shot", r.code === 0 && r.out.includes("split") && vj && Object.keys(vj.shots).length === 4, r.out);
 
+  // ---- 4d2. voice tags never reach captions
+  const tg = path.join(tmp, "tags");
+  fs.mkdirSync(tg, { recursive: true });
+  const tv = readJSON(path.join(ROOT, "examples", "ulan", "video.json"));
+  tv.shots[0].narration = "[chuckling] Una, iniinit ng araw ang tubig sa dagat.";
+  writeJSON(path.join(tg, "video.json"), tv);
+  fs.copyFileSync(path.join(ROOT, "examples", "ulan", "scene.json"), path.join(tg, "scene.json"));
+  r = await node("subtitles.mjs", [tg], noKey);
+  const tsub = fs.existsSync(path.join(tg, "build", "subtitles.json")) ? fs.readFileSync(path.join(tg, "build", "subtitles.json"), "utf8") : "";
+  check("subtitles: [voice tags] are not shown in captions", r.code === 0 && tsub.includes("Una") && !tsub.includes("chuckling"), r.out + tsub.slice(0, 200));
+
   // ---- 4e. environment kit
   for (const biome of ["barrio", "bundok"]) {
     const ev = path.join(tmp, "env-" + biome);

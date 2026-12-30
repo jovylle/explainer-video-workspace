@@ -59,7 +59,7 @@ const subs = [];
 for (const s of v.shots) {
   if (!s.narration.trim()) continue;
   const vs = voice?.shots?.[s.id];
-  const words = vs ? vs.words : evenWords(s.narration, s.start + 0.12, s.end - 0.1);
+  const words = vs ? vs.words : evenWords(s.narration.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim(), s.start + 0.12, s.end - 0.1);
   for (const c of chunk(words)) {
     const nextLimit = s.end;
     subs.push({ start: +c.start.toFixed(3), end: +Math.min(c.end + 0.25, nextLimit - 0.02).toFixed(3), lines: c.lines });
