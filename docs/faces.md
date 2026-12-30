@@ -25,6 +25,8 @@ npm run faces -- projects/<id> --parent ben_head --name ben --style man --skin "
 | `--talk` | `all`, `none` (default) or shot ids `a,b`. The mouth opens and closes during the narration of those shots (from the shot start + 0.15 s to the shot end - 0.45 s). |
 | `--seed` | Another seed gives other blink and talk timing. Blinks come every 3 to 5 s. `--no-blink` turns them off. |
 | `--touch` | Your own objects the hair or hat may touch (a torso, a collar): added as `overlap_ok`. |
+| `--look` | `classic` (default), `anime-soft`, `anime-sparkle`, `anime-sharp`, `chibi`, `anime-calm`. See "Anime looks" below. |
+| `--hair-style` | Anime looks only: `long`, `bob`, `short`, `spiky`, `ponytail`, `twintails`, `bun`. Default by `--style`: woman `long`, man `short` (`spiky` with `anime-sharp`), child `bob`, elder `bun`. See "Anime hair" below. |
 | `--remove` | Deletes the face `<name>` and its tracks. |
 
 Without `--emotion` or `--timeline`, the kit reads `projects/<id>/faces.json` if it exists:
@@ -34,6 +36,58 @@ Without `--emotion` or `--timeline`, the kit reads `projects/<id>/faces.json` if
 ```
 
 Run the kit again whenever you change the timeline, the shots or the head size: it replaces the face (it never adds a second one). Then `npm run spec` and `npm run gate`.
+
+## Anime looks (`--look`)
+
+`--look` changes how the face is drawn; `--style`, emotions, blinking, talking and the timeline work the same in every look. `classic` (default) is the face above, unchanged.
+
+![Anime looks: one character in every look, each anime look in four emotions, and close-ups](faces-anime-sheet.png)
+
+From left: classic and the five looks, neutral; each anime look happy, angry, surprised, sad; each look front (neutral) and turned 30 degrees (happy); close-ups turned 20 degrees. Rendered with Godot from `examples/faces-anime/` and `examples/faces-hair/` (`node examples/faces-anime/build.mjs`, `node examples/faces-hair/build.mjs`).
+
+```
+npm run faces -- projects/<id> --parent maria_head --name maria --style woman --look anime-soft --emotion happy
+```
+
+| Look | Use it for |
+|---|---|
+| `classic` | The original friendly faceted face (round white eyes, thick brows, lip line). |
+| `anime-soft` | Default anime choice: big tall eyes, two highlights, a dark lash line with a small flick, thin brows, dot nose, rosy cheeks, a fringe parted off-centre and swept to both sides. |
+| `anime-sparkle` | Shoujo heroine, dreamy or romantic scenes: very large purple irises with a lighter lower tint, four highlights, long winged lashes, blush stripes, a centre-parted fringe. |
+| `anime-sharp` | Shonen hero, rivals, action: narrow eyes, thick slanted brows (looks determined even in neutral), a jagged fringe of thin wedges, a chin point, a line nose. |
+| `chibi` | Comedy, children, mascots: huge round eyes low on the face, tiny mouth, no nose, strong blush, four wide fringe wedges. Pair it with a head about 1.3 times the shoulder width. |
+| `anime-calm` | Slice of life, gentle narrators, elders: medium solid dark eyes with one highlight, gentle brows, a slight resting smile, a straight, even fringe. |
+
+Anime eyes are stacked flat discs (sclera, iris, tint, pupil, highlights; children of the iris, so they move with it), with extra parts `lash_*`, `lashin_*`, `wing_*`, `hi2_*`, `irislo_*`, `chin`. Faces have 50 to 75 parts with hair. Anime eyes rest fully open; the lash rides the lid edge, so blinks close into a dark line. Anime looks replace the `--style` hair with the anime hair below.
+
+Weak spots: mouths are small, so in wide shots emotions read through the brows and eyes; the neutral mouth is three short boxes and can look like a tiny bow. `anime-sharp` always looks a little angry.
+
+## Anime hair (`--hair-style`)
+
+Every anime look builds faceted, layered hair: a faceted cap and a crown mass that give volume above and behind the head, a light shine band on the crown (a colour derived from `--hair`), a fringe of 4 to 6 angular wedges with a parting (the shape depends on the look), two side locks per side that frame the face, a back layer with a jagged hem, and thin pointed strays at the sides. `--hair-style` picks the length and the extras. Hair has 20 to 32 parts.
+
+![Every hair style on anime-soft, front and turned, and three styles under hats](faces-hair-sheet.png)
+
+| Style | What it is |
+|---|---|
+| `long` | Hair to below the shoulders: a back mass, side locks past the chin, long strays. Default for `--style woman`. |
+| `bob` | Chin length: a rounder back mass, side locks that curve in at the chin. Default for `child`. |
+| `short` | Short back and nape, sideburn-length locks, no strays. Default for `man`. |
+| `spiky` | `short` plus five spikes on the crown. Default for `man` with `anime-sharp`. |
+| `ponytail` | Short back, long side locks, a tie and a tail swinging back from the crown. |
+| `twintails` | Two ties high on the sides, with long tails hanging out and down. |
+| `bun` | A bun with a band on top of the head (at the nape under a hat). Default for `elder`. |
+
+```
+npm run faces -- projects/<id> --parent maria_head --name maria --style woman --look anime-soft --hair-style ponytail
+```
+
+- With `--hat`, the crown mass, shine band and spikes are left out, and the cap shrinks to fit under the hat. A bun moves to the nape. Under `cap`, the fringe is short and sits under the visor.
+- The fringe stops just above the brows' neutral top. Raised brows (`surprised`, `happy`) can tuck under its tips; that still reads.
+- Long hair hangs to about 1.4 head heights below the top of the head. Leave at least 1.85 head heights between stacked heads, and pass `--touch <torso>` when the hair rests on a torso.
+- `--hair-style` with `--look classic` is an error: classic keeps its own hair.
+
+Weak spots: in close-ups the back hem shows as dark points above the shoulders; the fringe wedges are all about the same length; twintails are mostly hidden in a straight front view; the shine band reads as a hairband rather than a soft gloss.
 
 ## Orientation
 

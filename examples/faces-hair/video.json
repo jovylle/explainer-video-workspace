@@ -1,0 +1,79 @@
+{
+  "id": "faces-hair",
+  "title": "Anime hair",
+  "language": "tl",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "duration": 10,
+  "voice": {
+    "voice_id": "",
+    "model_id": "eleven_multilingual_v2",
+    "stability": 0.5,
+    "similarity_boost": 0.75
+  },
+  "shots": [
+    {
+      "id": "looks",
+      "start": 0,
+      "end": 1,
+      "narration": ""
+    },
+    {
+      "id": "turn",
+      "start": 1,
+      "end": 2,
+      "narration": ""
+    },
+    {
+      "id": "styles",
+      "start": 2,
+      "end": 3,
+      "narration": ""
+    },
+    {
+      "id": "styles2",
+      "start": 3,
+      "end": 4,
+      "narration": ""
+    },
+    {
+      "id": "hats",
+      "start": 4,
+      "end": 5,
+      "narration": ""
+    },
+    {
+      "id": "c0",
+      "start": 5,
+      "end": 6,
+      "narration": ""
+    },
+    {
+      "id": "c1",
+      "start": 6,
+      "end": 7,
+      "narration": ""
+    },
+    {
+      "id": "c2",
+      "start": 7,
+      "end": 8,
+      "narration": ""
+    },
+    {
+      "id": "c3",
+      "start": 8,
+      "end": 9,
+      "narration": ""
+    },
+    {
+      "id": "c4",
+      "start": 9,
+      "end": 10,
+      "narration": ""
+    }
+  ]
+}

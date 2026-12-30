@@ -229,6 +229,21 @@ try {
     check("face-kit: scene passes spec-check", r.code === 0, r.out);
     r = await node("geometry-gate.mjs", [fc]);
     check("face-kit: scene passes the geometry gate (woman + man with salakot)", r.code === 0, r.out.slice(-400));
+    for (const lk of ["anime-soft", "anime-sparkle", "anime-sharp", "chibi", "anime-calm"]) {
+      const la = await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--style", "woman", "--look", lk, "--timeline", "0:neutral,3:happy,8:angry,14:surprised", "--talk", "all"]);
+      const n = readJSON(path.join(fc, "scene.json")).objects.filter((o) => o.id.startsWith("face_lola_")).length;
+      const sp = await node("spec-check.mjs", [fc]), gt = await node("geometry-gate.mjs", [fc]);
+      check(`face-kit --look ${lk}: builds (25 to 90 parts), spec-check ok, gate ok`, la.code === 0 && n >= 25 && n <= 90 && sp.code === 0 && gt.code === 0, la.out + sp.out + gt.out.slice(-300) + ` parts=${n}`);
+    }
+    for (const [k, hs] of ["long", "bob", "short", "spiky", "ponytail", "twintails", "bun"].entries()) {
+      const hat = ["none", "salakot", "straw", "cap"][k % 4];
+      const la = await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--style", "woman", "--look", "anime-soft", "--hair-style", hs, "--hat", hat, "--timeline", "0:neutral,3:embarrassed,8:sleepy,14:surprised", "--talk", "all"]);
+      const n = readJSON(path.join(fc, "scene.json")).objects.filter((o) => o.id.startsWith("face_lola_")).length;
+      const sp = await node("spec-check.mjs", [fc]), gt = await node("geometry-gate.mjs", [fc]);
+      check(`face-kit --hair-style ${hs} (hat ${hat}): builds (under 90 parts), spec-check ok, gate ok`, la.code === 0 && n <= 90 && sp.code === 0 && gt.code === 0, la.out + sp.out + gt.out.slice(-300) + ` parts=${n}`);
+    }
+    r = await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--hair-style", "mohawk"]);
+    check("face-kit: an unknown --hair-style is rejected", r.code !== 0 && r.out.includes("--hair-style"), r.out);
     r = await node("face-kit.mjs", [fc, "--parent", "head_a", "--name", "lola", "--emotion", "grumpy"]);
     check("face-kit: an unknown emotion is rejected", r.code !== 0 && r.out.includes("unknown emotion"), r.out);
   }
