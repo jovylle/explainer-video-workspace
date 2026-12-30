@@ -1,13 +1,23 @@
 #!/usr/bin/env node
 // Prints the "paste sheet" for the person making the audio on the ElevenLabs website.
-// usage: node tools/script-sheet.mjs <project-dir>
+// usage: node tools/script-sheet.mjs <project-dir> [--copy <line number>]
 // The agent shows this text to the user in chat. No key, no network.
+// --copy N  puts line N's text on the clipboard, so the user only has to press paste on the ElevenLabs page.
 import fs from "node:fs";
 import path from "node:path";
-import { loadProject, die } from "./lib/common.mjs";
+import { loadProject, parseArgs, run, die, IS_MAC } from "./lib/common.mjs";
 
-const dir = process.argv[2];
-if (!dir) die("usage: node tools/script-sheet.mjs <project-dir>");
+const args = parseArgs(process.argv.slice(2));
+const dir = args._[0];
+if (!dir) die("usage: node tools/script-sheet.mjs <project-dir> [--copy <line number>]");
+
+function copyToClipboard(text) {
+  let r;
+  if (IS_MAC) r = run("pbcopy", [], { input: text });
+  else if (process.platform === "win32") r = run("powershell", ["-NoProfile", "-Command", "[Console]::InputEncoding=[Text.Encoding]::UTF8; $input | Set-Clipboard"], { input: text });
+  else r = run("sh", ["-c", "xclip -selection clipboard || wl-copy"], { input: text });
+  return r.code === 0;
+}
 const p = loadProject(dir);
 const v = p.videoSpec;
 const id = path.basename(p.dir);
@@ -53,4 +63,10 @@ if (cues.length) {
   }
   out.push("");
 }
-console.log(out.join("\n"));
+if (args.copy !== undefined) {
+  const lines = v.shots.filter((s) => s.narration.trim());
+  const k = Number(args.copy);
+  if (!Number.isInteger(k) || k < 1 || k > lines.length) die(`--copy needs a line number from 1 to ${lines.length}`);
+  if (!copyToClipboard(lines[k - 1].narration)) die("Could not use the clipboard on this machine. Show the text in the chat instead and ask the user to copy it.");
+  console.log(`Copied line ${k} of ${lines.length} (${lines[k - 1].id}) to the clipboard. Tell the user: click the text box on the ElevenLabs page and paste.`);
+} else console.log(out.join("\n"));

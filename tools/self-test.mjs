@@ -127,6 +127,8 @@ try {
   const noKey = { ELEVENLABS_API_KEY: "", ELEVENLABS_VOICE_ID: "" };
   r = await node("script-sheet.mjs", [man], noKey);
   check("script sheet: lists every line, file names and the playground link", r.code === 0 && r.out.includes("speech-synthesis/text-to-speech") && r.out.includes("Line 1 (init)") && r.out.includes("done download") && r.out.includes("```"), r.out);
+  r = await node("script-sheet.mjs", [man, "--copy", "99"], noKey);
+  check("script sheet: --copy rejects a line number that does not exist", r.code !== 0 && r.out.includes("1 to 4"), r.out);
   r = await node("voice.mjs", [man], noKey);
   check("voice manual: missing files stop with exit code 3 and name the file", r.code === 3 && r.out.includes("missing  init"), r.out);
   const mshots = readJSON(path.join(man, "video.json")).shots;

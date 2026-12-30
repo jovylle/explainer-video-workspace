@@ -39,7 +39,7 @@ No API key is needed. You use the ElevenLabs website with your own account, and 
 ![ElevenLabs Text to Speech page: 1 paste text, 2 pick voice, 3 pick model, 4 language](docs/elevenlabs-playground.png)
 
 1. **Account (first time only, when the video needs voice).** Ask: "Do you already have an ElevenLabs account?" If not, tell the user to do the quick sign-up at https://elevenlabs.io (a free plan exists; check their pricing page for current limits). Then open the Text to Speech page: https://elevenlabs.io/app/speech-synthesis/text-to-speech . Their guide: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech
-2. **Show the script.** Run `npm run script projects/<id>`. It prints, for each line of narration, the exact text to paste and the file name to save. Put that output in the chat for the user, not only in a tool result.
+2. **Have the text ready.** The narration is already final and written to be spoken, so the user pastes it exactly as it is. Run `npm run script projects/<id>`: it prints each line of narration in its own code block. Put that output in the chat for the user, not only in a tool result. To make pasting one click, run `npm run script projects/<id> -- --copy 1` (puts line 1 on the clipboard), tell the user to paste it, and copy the next line when they say "next". The clipboard command is tested on macOS only.
 3. **The user does this for each line** (the picture shows where):
    1. Paste the text into the big text box (red 1).
    2. Pick a voice (orange 2). Use the same voice for every line. For Tagalog, search the voice library for "Filipino" or "Tagalog" and listen first: https://elevenlabs.io/app/voice-library
