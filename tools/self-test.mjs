@@ -126,9 +126,9 @@ try {
   for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(man, f));
   const noKey = { ELEVENLABS_API_KEY: "", ELEVENLABS_VOICE_ID: "" };
   r = await node("script-sheet.mjs", [man], noKey);
-  check("script sheet: lists every line, file names and the playground link", r.code === 0 && r.out.includes("speech-synthesis/text-to-speech") && r.out.includes("Line 1 (init)") && r.out.includes("done download") && r.out.includes("```"), r.out);
-  r = await node("script-sheet.mjs", [man, "--copy", "99"], noKey);
-  check("script sheet: --copy rejects a line number that does not exist", r.code !== 0 && r.out.includes("1 to 4"), r.out);
+  check("script sheet: lists every line, file names and the playground link", r.code === 0 && r.out.includes("speech-synthesis/text-to-speech") && r.out.includes("ONE narration") && r.out.includes("init, akyat, ulap, ulan") && r.out.includes("done download") && r.out.includes("```"), r.out);
+  r = await node("script-sheet.mjs", [man, "--copy"], noKey);
+  check("script sheet: --copy copies the whole narration", r.code === 0 && r.out.includes("4 paragraphs"), r.out);
   r = await node("voice.mjs", [man], noKey);
   check("voice manual: missing files stop with exit code 3 and name the file", r.code === 3 && r.out.includes("missing  init"), r.out);
   const mshots = readJSON(path.join(man, "video.json")).shots;
@@ -154,23 +154,36 @@ try {
   fs.writeFileSync(path.join(dl, "old.mp3"), tone(3));
   fs.utimesSync(path.join(dl, "old.mp3"), now - 86400, now - 86400);
   fs.writeFileSync(path.join(dl, "notes.txt"), "not audio");
-  r = await node("collect-audio.mjs", [col, "--from", dl], noKey);
+  r = await node("collect-audio.mjs", [col, "--per-line", "--from", dl], noKey);
   check("collect: nothing recent in the folder gives exit code 4", r.code === 4, r.out);
   for (let i = 0; i < 4; i++) {
     const f = path.join(dl, `ElevenLabs_test_${i}.mp3`);
     fs.writeFileSync(f, tone(3));
     fs.utimesSync(f, now - 400 + i * 60, now - 400 + i * 60);
   }
-  r = await node("collect-audio.mjs", [col, "--from", dl], noKey);
+  r = await node("collect-audio.mjs", [col, "--per-line", "--from", dl], noKey);
   check("collect: shows the plan and copies nothing without --apply", r.code === 0 && r.out.includes("init  <-  ElevenLabs_test_0.mp3") && !fs.existsSync(path.join(col, "voice")), r.out);
-  r = await node("collect-audio.mjs", [col, "--from", dl, "--apply"], noKey);
+  r = await node("collect-audio.mjs", [col, "--per-line", "--from", dl, "--apply"], noKey);
   check("collect: --apply copies oldest download to the first line", r.code === 0 && fs.existsSync(path.join(col, "voice", "init.mp3")) && fs.existsSync(path.join(dl, "ElevenLabs_test_0.mp3")), r.out);
   fs.writeFileSync(path.join(dl, "ElevenLabs_test_extra.mp3"), tone(3));
   fs.rmSync(path.join(col, "voice", "ulap.mp3"));
-  r = await node("collect-audio.mjs", [col, "--from", dl], noKey);
+  r = await node("collect-audio.mjs", [col, "--per-line", "--from", dl], noKey);
   check("collect: a different number of files and lines stops with exit code 5", r.code === 5, r.out);
   r = await node("voice.mjs", [col], noKey);
   check("collect then voice: the copied files are accepted", r.code === 3 && r.out.includes("missing  ulap"), r.out);
+
+  // ---- 4d. one whole narration file is cut into the shots
+  const one = path.join(tmp, "onefile");
+  fs.mkdirSync(path.join(one, "voice"), { recursive: true });
+  for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(one, f));
+  const fullArgs = [];
+  for (let i = 0; i < 4; i++) fullArgs.push("-f", "lavfi", "-t", "2.5", "-i", "sine=f=220:r=44100", "-f", "lavfi", "-t", "0.5", "-i", "anullsrc=r=44100:cl=mono");
+  const fl = "[0][1][2][3][4][5][6][7]concat=n=8:v=0:a=1[a]";
+  r = run(FF, ["-y", "-loglevel", "error", ...fullArgs, "-filter_complex", fl, "-map", "[a]", path.join(one, "voice", "full.mp3")]);
+  check("full narration: test file made", r.code === 0, r.stderr);
+  r = await node("voice.mjs", [one], noKey);
+  const vj = fs.existsSync(path.join(one, "build", "voice.json")) ? readJSON(path.join(one, "build", "voice.json")) : null;
+  check("full narration: one file is split into one clip per shot", r.code === 0 && r.out.includes("split") && vj && Object.keys(vj.shots).length === 4, r.out);
 
   // ---- 5. the gates catch deliberate defects
   const bad = path.join(tmp, "bad");

@@ -2,7 +2,8 @@
 // Narration audio with word timings.
 // usage: node tools/voice.mjs <project-dir> [--provider manual|elevenlabs|say] [--dry-run] [--force]
 //   manual:     DEFAULT without a key. The user makes the audio on the ElevenLabs website and saves it as
-//               projects/<id>/voice/<shot-id>.mp3 (see `npm run script`). No API key needed.
+//               projects/<id>/voice/full.mp3 (one narrator, one take, cut into shots automatically)
+//               or one file per shot: voice/<shot-id>.mp3 (see `npm run script`). No API key needed.
 //   elevenlabs: optional advanced path. Needs ELEVENLABS_API_KEY (and a voice id in video.json or ELEVENLABS_VOICE_ID) in .env
 //   say:        macOS built-in voice, for offline pipeline tests only (not Tagalog)
 // Writes build/voice/<shot>.<hash>.(mp3|wav), build/voice/<shot>.json and build/voice.json
@@ -37,8 +38,11 @@ function wordsFromChars(al) {
   return words;
 }
 
+// Audio tags such as [laughing] are instructions for the voice model, not spoken words: keep them out of captions.
+const spoken = (t) => t.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+
 function estimateWords(text, duration) {
-  const ws = text.split(/\s+/).filter(Boolean);
+  const ws = spoken(text).split(/\s+/).filter(Boolean);
   const total = ws.reduce((n, w) => n + w.length + 1, 0);
   let t = 0;
   return ws.map((w) => {
@@ -87,18 +91,58 @@ function findUserAudio(id) {
   return null;
 }
 
+// One narrator, one take: voice/full.<ext> holds the whole narration. Cut it into one clip per shot.
+// Cut points: the quiet gaps (ffmpeg silencedetect) nearest to where each shot's share of the text ends.
+function splitFull(src) {
+  const lines = v.shots.filter((s) => s.narration.trim());
+  const need = lines.filter((s) => !findUserAudio(s.id));
+  if (!need.length || need.length !== lines.length) return;
+  const total = mediaDuration(src);
+  const w = lines.map((s) => Math.max(1, spoken(s.narration).length));
+  const sum = w.reduce((a, b) => a + b, 0);
+  const sd = run(ffmpegPath(), ["-hide_banner", "-i", src, "-af", "silencedetect=noise=-35dB:d=0.15", "-f", "null", "-"]);
+  const gaps = [];
+  let st = null;
+  for (const m of sd.stderr.matchAll(/silence_(start|end): ([\d.]+)/g)) {
+    if (m[1] === "start") st = +m[2];
+    else if (st !== null) gaps.push((st + +m[2]) / 2), (st = null);
+  }
+  const cuts = [0];
+  let acc = 0;
+  for (let i = 0; i < lines.length - 1; i++) {
+    acc += w[i];
+    const want = (acc / sum) * total;
+    const near = gaps.filter((g) => g > cuts[cuts.length - 1] + 0.5 && Math.abs(g - want) < total * 0.12).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+    cuts.push(near ?? want);
+  }
+  cuts.push(total);
+  lines.forEach((s, i) => {
+    const out = path.join(p.build, "voice", `${s.id}.split.wav`);
+    const r = run(ffmpegPath(), ["-y", "-loglevel", "error", "-i", src, "-ss", cuts[i].toFixed(3), "-to", cuts[i + 1].toFixed(3), out]);
+    if (r.code !== 0) die("ffmpeg split failed: " + r.stderr.slice(0, 200));
+    splitFiles[s.id] = out;
+  });
+  log(`split    ${path.relative(p.dir, src)} (${total.toFixed(1)} s) into ${lines.length} clips at ${cuts.slice(1, -1).map((c) => c.toFixed(1)).join(", ")} s`);
+}
+const splitFiles = {};
+function findUserAudio_(id) { return splitFiles[id] || findUserAudio(id); }
+
 const voiceId = v.voice?.voice_id || process.env.ELEVENLABS_VOICE_ID || "";
 const result = { provider, shots: {} };
 let chars = 0;
 const missing = [];
+if (provider === "manual" && !args["dry-run"]) {
+  const full = findUserAudio("full");
+  if (full) splitFull(full);
+}
 for (const s of v.shots) {
   if (!s.narration.trim()) continue;
   if (provider === "manual") {
     chars += s.narration.length;
-    const src = findUserAudio(s.id);
+    const src = findUserAudio_(s.id) || (args["dry-run"] && findUserAudio("full"));
     if (!src) {
       missing.push(s.id);
-      log(`missing  ${s.id}: save the audio as projects/${path.basename(p.dir)}/voice/${s.id}.mp3`);
+      log(`missing  ${s.id}: save the whole narration as projects/${path.basename(p.dir)}/voice/full.mp3 (or one file per line as voice/${s.id}.mp3)`);
       continue;
     }
     if (args["dry-run"]) {

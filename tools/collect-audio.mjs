@@ -5,6 +5,7 @@
 //   (or --from). It never reads other files. Oldest download goes to the first missing line, next to the next, ...
 //   Without --apply it only shows the plan. With --apply it COPIES the files (the originals stay in Downloads).
 //   --use 1,3,4  choose which listed files to use when there are more files than lines (redo attempts).
+//   --per-line   voice is one file per shot instead of one whole narration (voice/full)
 //   --all        also replace lines that already have a file.
 import fs from "node:fs";
 import os from "node:os";
@@ -13,7 +14,7 @@ import { loadProject, parseArgs, mediaDuration, die, log } from "./lib/common.mj
 
 const args = parseArgs(process.argv.slice(2));
 const dir = args._[0];
-if (!dir) die("usage: node tools/collect-audio.mjs <project-dir> [--kind voice|sfx] [--minutes 90] [--from <folder>] [--use 1,3] [--all] [--apply]");
+if (!dir) die("usage: node tools/collect-audio.mjs <project-dir> [--kind voice|sfx] [--minutes 90] [--from <folder>] [--use 1,3] [--per-line] [--all] [--apply]");
 const p = loadProject(dir);
 const v = p.videoSpec;
 const kind = args.kind === "sfx" ? "sfx" : "voice";
@@ -24,7 +25,11 @@ if (!fs.existsSync(from)) die(`Folder not found: ${from}. Ask the user where the
 
 const have = (sub, name) => EXT.some((e) => fs.existsSync(path.join(p.dir, sub, name + e)));
 const targets = [];
-if (kind === "voice") {
+if (kind === "voice" && !args["per-line"]) {
+  // default: ONE narration file for the whole video, saved as voice/full.<ext>
+  const lines = v.shots.filter((s) => s.narration.trim());
+  if (args.all || !have("voice", "full")) targets.push({ id: "full", text: lines.map((s) => s.narration.replace(/\[[^\]]*\]/g, "")).join(" ") });
+} else if (kind === "voice") {
   for (const s of v.shots) if (s.narration.trim() && (args.all || !have("voice", s.id))) targets.push({ id: s.id, text: s.narration });
 } else {
   for (const s of v.shots) for (const f of s.sfx || []) if (args.all || !have("sfx", f.id)) targets.push({ id: f.id, text: f.prompt, secs: f.duration });

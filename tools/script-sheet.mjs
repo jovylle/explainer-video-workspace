@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Prints the "paste sheet" for the person making the audio on the ElevenLabs website.
-// usage: node tools/script-sheet.mjs <project-dir> [--copy <line number>]
+// usage: node tools/script-sheet.mjs <project-dir> [--copy]
 // The agent shows this text to the user in chat. No key, no network.
-// --copy N  puts line N's text on the clipboard, so the user only has to press paste on the ElevenLabs page.
+// --copy  puts the whole narration on the clipboard, so the user only has to press paste on the ElevenLabs page.
 import fs from "node:fs";
 import path from "node:path";
 import { loadProject, parseArgs, run, die, IS_MAC } from "./lib/common.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const dir = args._[0];
-if (!dir) die("usage: node tools/script-sheet.mjs <project-dir> [--copy <line number>]");
+if (!dir) die("usage: node tools/script-sheet.mjs <project-dir> [--copy]");
 
 function copyToClipboard(text) {
   let r;
@@ -26,29 +26,28 @@ const have = (sub, name) => EXT.some((e) => fs.existsSync(path.join(p.dir, sub, 
 
 const TTS = "https://elevenlabs.io/app/speech-synthesis/text-to-speech";
 const SFX = "https://elevenlabs.io/app/sound-effects";
+const lines = v.shots.filter((s) => s.narration.trim());
+const whole = lines.map((s) => s.narration.trim()).join("\n\n");
+const spokenLen = whole.replace(/\[[^\]]*\]/g, "").length;
+const room = lines.reduce((n, s) => n + (s.end - s.start), 0) - 0.5 * lines.length;
 const out = [];
-out.push(`# Voice for "${v.title || id}": ${v.shots.filter((s) => s.narration.trim()).length} lines to make`);
+out.push(`# Voice for "${v.title || id}": ONE narration to make`);
 out.push("");
 out.push(`1. Open ${TTS} (log in to your own ElevenLabs account).`);
-out.push("2. Pick your voice (top-left of the text box) and your model (right side, under Model). Keep the same voice and model for every line.");
-out.push("3. For each line below: clear the text box, paste the text, press Generate, then download the audio.");
-out.push("4. Do the lines in order (line 1 first). Leave the downloads in your normal Downloads folder.");
-out.push('5. When all lines are downloaded, tell your agent "done download". It finds the files and shows you which file goes to which line before using them.');
+out.push("2. Pick ONE narrator voice (top-left of the text box) and a model. For expressive narration pick Eleven v3: it understands tags like [laughing] and [chuckling].");
+out.push("3. Clear the text box, paste the WHOLE text below in one go, press Generate, then download the audio.");
+out.push("4. Leave the download in your normal Downloads folder. Not happy? Generate again; the agent uses the newest one you choose.");
+out.push('5. Tell your agent "done download". It finds the file and cuts it into the shots.');
 out.push("");
-let n = 0;
-for (const s of v.shots) {
-  if (!s.narration.trim()) continue;
-  n++;
-  const room = s.end - s.start - 0.5;
-  const done = have("voice", s.id);
-  out.push(`## Line ${n} (${s.id})  ${done ? "(audio already saved)" : ""}`);
-  out.push(`Length goal: at most ${room.toFixed(1)} seconds of speech (${s.narration.length} characters).`);
-  out.push("");
-  out.push("```");
-  out.push(s.narration);
-  out.push("```");
-  out.push("");
-}
+out.push(`Length goal: about ${room.toFixed(0)} seconds of speech at most (${spokenLen} characters without the [tags]). Pauses between paragraphs help the agent cut the audio into shots.`);
+out.push(have("voice", "full") ? "(audio already saved as voice/full)" : "");
+out.push("");
+out.push("```");
+out.push(whole);
+out.push("```");
+out.push("");
+out.push(`The text is made of ${lines.length} paragraphs, one per shot (${lines.map((s) => s.id).join(", ")}).`);
+out.push("");
 const cues = [];
 for (const s of v.shots) for (const f of s.sfx || []) cues.push(f);
 if (v.ambience?.prompt) cues.push({ id: "ambience", prompt: v.ambience.prompt, duration: Math.min(22, v.duration) });
@@ -64,9 +63,6 @@ if (cues.length) {
   out.push("");
 }
 if (args.copy !== undefined) {
-  const lines = v.shots.filter((s) => s.narration.trim());
-  const k = Number(args.copy);
-  if (!Number.isInteger(k) || k < 1 || k > lines.length) die(`--copy needs a line number from 1 to ${lines.length}`);
-  if (!copyToClipboard(lines[k - 1].narration)) die("Could not use the clipboard on this machine. Show the text in the chat instead and ask the user to copy it.");
-  console.log(`Copied line ${k} of ${lines.length} (${lines[k - 1].id}) to the clipboard. Tell the user: click the text box on the ElevenLabs page and paste.`);
+  if (!copyToClipboard(whole)) die("Could not use the clipboard on this machine. Show the text in the chat instead and ask the user to copy it.");
+  console.log(`Copied the whole narration (${lines.length} paragraphs) to the clipboard. Tell the user: click the text box on the ElevenLabs page and paste.`);
 } else console.log(out.join("\n"));
