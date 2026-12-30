@@ -29,7 +29,6 @@ Everything is a function of time `t` in seconds. Frame `f` is time `t = f / fps`
   "format": { "width": 1080, "height": 1920, "fps": 30 },
   "duration": 24,
   "voice": {
-    "provider": "elevenlabs",
     "voice_id": "",
     "model_id": "eleven_multilingual_v2",
     "stability": 0.5,
@@ -56,7 +55,7 @@ Rules (checked by `tools/spec-check.mjs`):
 - Every shot has an `id` (lowercase letters, digits, `-`) that is unique, and a `narration` string (may be empty for a silent shot).
 - A shot's spoken narration must end at least 0.4 s before the shot's `end`. This is measured after the voice is generated (`tools/voice.mjs` writes the real duration).
 - Each sfx `t` lies inside its shot. `sfx.id` is unique across the video. `duration` is 0.5 to 22 seconds.
-- `voice.voice_id` may be empty in the file. The tool then reads `ELEVENLABS_VOICE_ID` from `.env`.
+- `voice.voice_id`, `model_id`, `stability` and `similarity_boost` are used only by the optional API path. In the default workflow you pick voice and model on the ElevenLabs website and save the audio in `projects/<id>/voice/<shot-id>.mp3`. Which path runs is chosen by the `--provider` flag, or by whether `ELEVENLABS_API_KEY` is set.
 
 ## scene.json
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Sound effects and ambience.
-// usage: node tools/sfx.mjs <project-dir> [--provider elevenlabs|synth] [--dry-run] [--force]
+// usage: node tools/sfx.mjs <project-dir> [--provider manual|elevenlabs|synth] [--dry-run] [--force]
 //   elevenlabs: ElevenLabs sound generation (needs ELEVENLABS_API_KEY). Default when a key exists.
+//   manual:     DEFAULT without a key. Uses projects/<id>/sfx/<cue-id>.mp3 if you made one on the ElevenLabs website
+//               (https://elevenlabs.io/app/sound-effects); any cue without a file gets a free placeholder.
 //   synth:      free placeholder noise bursts made with ffmpeg (no key, no network). Not real sounds.
 // Writes build/sfx/<id>.<hash>.mp3 and build/sfx.json
 import fs from "node:fs";
@@ -11,10 +13,10 @@ import { loadEnv, loadProject, parseArgs, writeJSON, run, ffmpegPath, sha8, die,
 loadEnv();
 const args = parseArgs(process.argv.slice(2));
 const dir = args._[0];
-if (!dir) die("usage: node tools/sfx.mjs <project-dir> [--provider elevenlabs|synth] [--dry-run] [--force]");
+if (!dir) die("usage: node tools/sfx.mjs <project-dir> [--provider manual|elevenlabs|synth] [--dry-run] [--force]");
 const p = loadProject(dir);
 const v = p.videoSpec;
-const provider = args.provider || (process.env.ELEVENLABS_API_KEY ? "elevenlabs" : "synth");
+const provider = args.provider || (process.env.ELEVENLABS_API_KEY ? "elevenlabs" : "manual");
 const BASE = (process.env.ELEVENLABS_BASE_URL || "https://api.elevenlabs.io").replace(/\/$/, "");
 fs.mkdirSync(path.join(p.build, "sfx"), { recursive: true });
 
@@ -47,6 +49,16 @@ function synth(c, file) {
 const out = { provider, cues: [] };
 let secs = 0;
 for (const c of cues) {
+  if (provider === "manual") {
+    const mine = ["mp3", "wav", "m4a", "ogg", "flac"].map((e) => path.join(p.dir, "sfx", `${c.id}.${e}`)).find((f) => fs.existsSync(f));
+    if (mine) {
+      if (!args["dry-run"]) {
+        log(`using    ${c.id}  (your file)`);
+        out.cues.push({ ...c, file: path.relative(p.dir, mine).split(path.sep).join("/") });
+      } else log(`found    ${c.id}: ${path.relative(p.dir, mine)}`);
+      continue;
+    }
+  }
   const hash = sha8(provider, c.prompt, c.duration);
   const file = path.join(p.build, "sfx", `${c.id}.${hash}.mp3`);
   secs += c.duration;
@@ -56,7 +68,7 @@ for (const c of cues) {
   }
   if (fs.existsSync(file) && !args.force) log(`cached   ${c.id}`);
   else {
-    if (provider === "synth") synth(c, file);
+    if (provider === "synth" || provider === "manual") synth(c, file);
     else await elevenlabs(c, file);
     log(`made     ${c.id}`);
   }
@@ -67,4 +79,4 @@ if (args["dry-run"]) {
   process.exit(0);
 }
 writeJSON(path.join(p.build, "sfx.json"), out);
-log(`PASS  sfx: ${out.cues.length} cue(s) with provider ${provider}${provider === "synth" ? " (placeholders, not real sounds)" : ""}`);
+log(`PASS  sfx: ${out.cues.length} cue(s) with provider ${provider}${provider === "synth" ? " (placeholders, not real sounds)" : provider === "manual" ? " (your files where you made them, placeholders for the rest)" : ""}`);

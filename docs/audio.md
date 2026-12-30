@@ -1,6 +1,6 @@
 # Audio: voice, sound effects, subtitles
 
-All three come from `video.json` and the tools in `tools/`. Voice and sound effects use ElevenLabs on **your own account**. Each tool also has an offline mode so the whole pipeline can be tested without a key.
+All three come from `video.json` and the tools in `tools/`. **Default workflow (no key):** you make the voice on the ElevenLabs website with your own account. `npm run script projects/<id>` prints the lines to paste and the file names to save (`projects/<id>/voice/<shot-id>.mp3`, optional `projects/<id>/sfx/<cue-id>.mp3`). `npm run voice` then uses those files. Steps and picture: `SETUP.md` section 3. The rest of this page describes the optional API path (`--provider elevenlabs`), which needs a key and is tested only against a fake server. Offline modes (`--provider say`, `--provider synth`) test the pipeline without any account.
 
 > Status: the ElevenLabs code is tested only against a local fake server that follows the documented response shape (`npm run check`). It has not been run against the real service in this repo yet. If a request is rejected, read the HTTP status in the message and compare with the current ElevenLabs API reference.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Run the whole chain for one project and stop at the first failure.
-// usage: node tools/make.mjs projects/<id> --engine godot|three [--provider elevenlabs|say] [--sfx elevenlabs|synth] [--compat] [--silent]
+// usage: node tools/make.mjs projects/<id> --engine godot|three [--provider manual|elevenlabs|say] [--sfx elevenlabs|synth] [--compat] [--silent]
 //   --silent  skip voice, sfx and mix (picture and captions only)
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -13,6 +13,10 @@ const T = (n) => path.join(ROOT, "tools", n);
 const step = (name, script, extra = []) => {
   log(`\n== ${name}`);
   const r = spawnSync(process.execPath, [T(script), ...extra], { stdio: "inherit" });
+  if (r.status === 3) {
+    log(`\nWaiting at: ${name}. Show the user the paste sheet (npm run script ${dir}), then run this again once the audio files are saved.`);
+    process.exit(3);
+  }
   if (r.status !== 0) die(`\nStopped at: ${name}`);
 };
 step("spec check", "spec-check.mjs", [dir]);

@@ -30,22 +30,30 @@ Then, for the Three.js engine only: `cd engines/three && npm install`.
 - Dedicated graphics card (NVIDIA, AMD Radeon RX, Intel Arc) or an Apple chip: use **Godot**.
 - Intel or AMD integrated graphics only (no card): use **Three.js** and add `--compat` to every render.
 
-## 3. ElevenLabs (you do this part)
+## 3. ElevenLabs voice (you do this part, in the browser)
 
-**Agent: do not skip this section.** Real videos need the user's own ElevenLabs account. If `npm run env` shows `ELEVENLABS_API_KEY is not set`, stop and walk the user through the steps below before making any video. Offline voices (below) are only for testing the pipeline.
+No API key is needed. You use the ElevenLabs website with your own account, and your agent tells you exactly what to paste.
 
-1. Tell the user to register at https://elevenlabs.io (a free plan exists; check their pricing page for current limits). Give them the link.
-2. Tell the user to open https://elevenlabs.io/app/settings/api-keys, create a key, and copy it. Their guide to the voice tool: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech
-3. **Ask for the key in a private card, not in chat.**
-   - In T3 Code: call the `request_secret` tool with `delivery: "file"` (label "ElevenLabs API key"). The user pastes the key into the card. Then run `npm run setenv -- ELEVENLABS_API_KEY --from-file <the file path the tool returns>`. This writes `.env` (never printed) and deletes the file.
-   - In any other agent: tell the user to copy `.env.example` to `.env`, open it in a text editor, and paste the key after `ELEVENLABS_API_KEY=`.
-   - Never ask for the key as a normal chat message, and never echo it.
-4. Pick a voice at https://elevenlabs.io/app/voice-library (search "Filipino" or "Tagalog" for a native sound), open it, and copy its Voice ID. The ID is not secret: the user can paste it in chat, then run `npm run setenv -- ELEVENLABS_VOICE_ID --value <id>`.
-5. Run `npm run env`. It must show `ELEVENLABS_API_KEY is set (value not shown)`.
+**Agent: do not skip this.** Before a real video, walk the user through it. Show them the picture `docs/elevenlabs-playground.png` (in T3 Code: embed it with its absolute path) so they see where to click.
 
-The key never goes in chat, in a screenshot, or in git. `.env` is already ignored by git. Voice and sound effects are billed to **your** ElevenLabs account, per character and per second of generated sound.
+![ElevenLabs Text to Speech page: 1 paste text, 2 pick voice, 3 pick model, 4 language](docs/elevenlabs-playground.png)
 
-**Offline test mode (no key):** `npm run make -- projects/<id> --engine godot --provider say --sfx synth` uses the built-in macOS voice (not Tagalog, macOS only) and placeholder sounds. Use it only to test the pipeline. Tell the user the result is not a real video.
+1. **Account (once).** Tell the user to register at https://elevenlabs.io (a free plan exists; check their pricing page for current limits) and open the Text to Speech page: https://elevenlabs.io/app/speech-synthesis/text-to-speech . Their guide: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech
+2. **Show the script.** Run `npm run script projects/<id>`. It prints, for each line of narration, the exact text to paste and the file name to save. Put that output in the chat for the user, not only in a tool result.
+3. **The user does this for each line** (the picture shows where):
+   1. Paste the text into the big text box (red 1).
+   2. Pick a voice (orange 2). Use the same voice for every line. For Tagalog, search the voice library for "Filipino" or "Tagalog" and listen first: https://elevenlabs.io/app/voice-library
+   3. Pick a model (blue 3). Try a short line first and listen: models differ in how well they speak Tagalog. Set Language to Filipino or Auto (green 4).
+   4. Press Generate, listen, then download the audio.
+   5. Save it as `projects/<id>/voice/<shot-id>.mp3` (the sheet shows the exact name).
+4. **Optional real sound effects:** the sheet also lists sound-effect prompts. The user can make them at https://elevenlabs.io/app/sound-effects and save them as `projects/<id>/sfx/<cue-id>.mp3`. Without them the video uses simple placeholder sounds.
+5. The user says "saved". The agent runs `npm run make -- projects/<id> --engine <engine>`. If a file is missing it stops with exit code 3 and names the file: show the sheet again.
+
+Voice is billed to **your** ElevenLabs account (credits per character). The agent never needs your password or a key.
+
+**Advanced (optional):** with an API key in a local env file (names in `.env.example`) the tools can call ElevenLabs directly. This path is only tested against a fake server. Ask the maintainer before using it.
+
+**Just testing the pipeline, no account yet (macOS only):** `npm run make -- projects/<id> --engine godot --provider say --sfx synth` uses the built-in Mac voice (not Tagalog). The result is a test, not a real video.
 
 ## 4. Check
 

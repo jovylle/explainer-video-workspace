@@ -120,6 +120,28 @@ try {
   check("voice: narration too long for its shot is rejected", r.code !== 0 && r.out.includes("must end by"), r.out);
   slowFirst = false;
 
+  // ---- 4b. manual workflow: the user makes audio on the ElevenLabs website, no key
+  const man = path.join(tmp, "manual");
+  fs.mkdirSync(path.join(man, "voice"), { recursive: true });
+  for (const f of ["video.json", "scene.json"]) fs.copyFileSync(path.join(ROOT, "examples", "ulan", f), path.join(man, f));
+  const noKey = { ELEVENLABS_API_KEY: "", ELEVENLABS_VOICE_ID: "" };
+  r = await node("script-sheet.mjs", [man], noKey);
+  check("script sheet: lists every line, file names and the playground link", r.code === 0 && r.out.includes("speech-synthesis/text-to-speech") && r.out.includes("voice/init.mp3") && r.out.includes("```"), r.out);
+  r = await node("voice.mjs", [man], noKey);
+  check("voice manual: missing files stop with exit code 3 and name the file", r.code === 3 && r.out.includes("missing  init"), r.out);
+  const mshots = readJSON(path.join(man, "video.json")).shots;
+  for (const s of mshots) fs.writeFileSync(path.join(man, "voice", `${s.id}.mp3`), tone(3));
+  r = await node("voice.mjs", [man], noKey);
+  check("voice manual: uses the user's files without any key", r.code === 0 && readJSON(path.join(man, "build", "voice.json")).provider === "manual", r.out);
+  fs.writeFileSync(path.join(man, "voice", `${mshots[0].id}.mp3`), tone(7));
+  r = await node("voice.mjs", [man], noKey);
+  check("voice manual: a slightly long file is sped up, a far too long one is rejected", r.code !== 0 && r.out.includes("must end by"), r.out);
+  fs.writeFileSync(path.join(man, "voice", `${mshots[0].id}.mp3`), tone(5.7));
+  r = await node("voice.mjs", [man], noKey);
+  check("voice manual: speeds up a file that is a little too long", r.code === 0 && r.out.includes("sped up"), r.out);
+  r = await node("sfx.mjs", [man], noKey);
+  check("sfx manual: placeholders fill in when you made no files", r.code === 0 && readJSON(path.join(man, "build", "sfx.json")).cues.length === 6, r.out);
+
   // ---- 5. the gates catch deliberate defects
   const bad = path.join(tmp, "bad");
   fs.mkdirSync(bad);

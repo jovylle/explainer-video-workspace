@@ -79,10 +79,9 @@ const three = path.join(ROOT, "engines", "three", "node_modules");
 fs.existsSync(three) ? pass("engines/three dependencies installed") : warn("engines/three: not installed. Ignore this if you use Godot. For Three.js: cd engines/three && npm install");
 
 // --- ElevenLabs (name only)
-if (fs.existsSync(path.join(ROOT, ".env"))) pass(".env exists");
-else warn("ElevenLabs is not set up yet: ask the user to do SETUP.md section 3 before the first real video (.env is missing)");
-process.env.ELEVENLABS_API_KEY ? pass("ELEVENLABS_API_KEY is set (value not shown)") : warn("ELEVENLABS_API_KEY is not set: voice and sound effects need it (offline test mode still works)");
-process.env.ELEVENLABS_VOICE_ID ? pass("ELEVENLABS_VOICE_ID is set") : warn("ELEVENLABS_VOICE_ID is not set (or put voice.voice_id in video.json)");
+// Default workflow: the user makes the audio on the ElevenLabs website. No API key is needed.
+if (process.env.ELEVENLABS_API_KEY) pass("ELEVENLABS_API_KEY is set (value not shown): API path is available, the website path also works");
+else log("INFO  No API key: audio is made on the ElevenLabs website (SETUP.md section 3). The user needs an ElevenLabs account, not a key.");
 
 // --- recommendation
 log("");

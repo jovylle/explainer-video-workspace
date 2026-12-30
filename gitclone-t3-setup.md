@@ -33,15 +33,15 @@ npm run env
 
 `npm run env` lists what is missing and recommends an engine (Godot with a graphics card or an Apple chip; Three.js with `--compat` for integrated graphics). Install the missing pieces from the table in `SETUP.md`, asking first. For Three.js: `cd engines/three && npm install`.
 
-## 5. ElevenLabs (required for real videos; do not skip)
+## 5. ElevenLabs account (the user does this part, in the browser)
 
-Walk the user through `SETUP.md` section 3 now:
+No API key. The user only needs their own account:
 
-1. They register at https://elevenlabs.io (their own account).
-2. Give them the API key page: https://elevenlabs.io/app/settings/api-keys (guide: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech).
-3. Ask for the key in a private card with `request_secret` (`delivery: "file"`), then run `npm run setenv -- ELEVENLABS_API_KEY --from-file <path>`. Never ask for it as a chat message.
-4. They pick a voice at https://elevenlabs.io/app/voice-library (search "Filipino" or "Tagalog") and give you the Voice ID. Run `npm run setenv -- ELEVENLABS_VOICE_ID --value <id>`.
-5. `npm run env` must show `ELEVENLABS_API_KEY is set (value not shown)`.
+1. Register at https://elevenlabs.io.
+2. Open https://elevenlabs.io/app/speech-synthesis/text-to-speech (guide: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech).
+3. Show them `docs/elevenlabs-playground.png` (embed it by absolute path): it marks where to paste the text, pick the voice and pick the model.
+
+Later, for each video, `npm run script projects/<id>` prints the lines to paste (`SETUP.md` section 3). Do not ask for or store any key.
 
 ## 6. Prove it works
 
@@ -53,6 +53,6 @@ It must end with `checks passed`. It uses a fake local server, so it spends no c
 
 ## 7. Report to the user
 
-Say what is installed, which engine you recommend, whether `npm run check` passed, and whether ElevenLabs is set up. Then suggest the first video prompt from `SETUP.md` section 5.
+Say what is installed, which engine you recommend, whether `npm run check` passed, and whether the user has an ElevenLabs account. Then suggest the first video prompt from `SETUP.md` section 5.
 
 Not tested on Windows yet. If a command fails, show the exact error and ask the user to tell the maintainer.

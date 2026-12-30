@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Narration audio with word timings.
-// usage: node tools/voice.mjs <project-dir> [--provider elevenlabs|say] [--dry-run] [--force]
-//   elevenlabs: needs ELEVENLABS_API_KEY (and a voice id in video.json or ELEVENLABS_VOICE_ID) in .env
+// usage: node tools/voice.mjs <project-dir> [--provider manual|elevenlabs|say] [--dry-run] [--force]
+//   manual:     DEFAULT without a key. The user makes the audio on the ElevenLabs website and saves it as
+//               projects/<id>/voice/<shot-id>.mp3 (see `npm run script`). No API key needed.
+//   elevenlabs: optional advanced path. Needs ELEVENLABS_API_KEY (and a voice id in video.json or ELEVENLABS_VOICE_ID) in .env
 //   say:        macOS built-in voice, for offline pipeline tests only (not Tagalog)
 // Writes build/voice/<shot>.<hash>.(mp3|wav), build/voice/<shot>.json and build/voice.json
 import fs from "node:fs";
@@ -11,10 +13,10 @@ import { loadEnv, loadProject, parseArgs, readJSON, writeJSON, run, ffmpegPath, 
 loadEnv();
 const args = parseArgs(process.argv.slice(2));
 const dir = args._[0];
-if (!dir) die("usage: node tools/voice.mjs <project-dir> [--provider elevenlabs|say] [--dry-run] [--force]");
+if (!dir) die("usage: node tools/voice.mjs <project-dir> [--provider manual|elevenlabs|say] [--dry-run] [--force]");
 const p = loadProject(dir);
 const v = p.videoSpec;
-const provider = args.provider || (v.voice?.provider ?? "elevenlabs");
+const provider = args.provider || (process.env.ELEVENLABS_API_KEY ? "elevenlabs" : "manual");
 const LEAD = 0.1; // seconds after shot start before the voice starts
 const BASE = (process.env.ELEVENLABS_BASE_URL || "https://api.elevenlabs.io").replace(/\/$/, "");
 fs.mkdirSync(path.join(p.build, "voice"), { recursive: true });
@@ -76,11 +78,59 @@ function sayVoice(text, outFile) {
   return null;
 }
 
+const AUDIO_EXT = ["mp3", "wav", "m4a", "ogg", "flac", "aac"];
+function findUserAudio(id) {
+  for (const e of AUDIO_EXT) {
+    const f = path.join(p.dir, "voice", `${id}.${e}`);
+    if (fs.existsSync(f)) return f;
+  }
+  return null;
+}
+
 const voiceId = v.voice?.voice_id || process.env.ELEVENLABS_VOICE_ID || "";
 const result = { provider, shots: {} };
 let chars = 0;
+const missing = [];
 for (const s of v.shots) {
   if (!s.narration.trim()) continue;
+  if (provider === "manual") {
+    chars += s.narration.length;
+    const src = findUserAudio(s.id);
+    if (!src) {
+      missing.push(s.id);
+      log(`missing  ${s.id}: save the audio as projects/${path.basename(p.dir)}/voice/${s.id}.mp3`);
+      continue;
+    }
+    if (args["dry-run"]) {
+      log(`found    ${s.id}: ${path.relative(p.dir, src)}`);
+      continue;
+    }
+    let file = src;
+    let dur = mediaDuration(src);
+    const room = s.end - 0.4 - s.start - LEAD;
+    if (dur > room && !args["no-fit"]) {
+      const ratio = dur / room + 0.01;
+      if (ratio <= 1.25) {
+        const fit = path.join(p.build, "voice", `${s.id}.fit.wav`);
+        const r = run(ffmpegPath(), ["-y", "-loglevel", "error", "-i", src, "-filter:a", `atempo=${ratio.toFixed(3)}`, fit]);
+        if (r.code !== 0) die("ffmpeg failed: " + r.stderr.slice(0, 200));
+        log(`${s.id}: ${dur.toFixed(2)} s is longer than ${room.toFixed(2)} s, sped up x${ratio.toFixed(2)}`);
+        file = fit;
+        dur = mediaDuration(fit);
+      }
+    }
+    const words = estimateWords(s.narration, dur);
+    const abs = s.start + LEAD;
+    result.shots[s.id] = {
+      file: path.relative(p.dir, file).split(path.sep).join("/"),
+      start: +abs.toFixed(3),
+      end: +(abs + dur).toFixed(3),
+      duration: +dur.toFixed(3),
+      words: words.map((w) => ({ word: w.word, start: +(abs + w.start).toFixed(3), end: +(abs + w.end).toFixed(3) })),
+    };
+    log(`using    ${s.id}  ${dur.toFixed(2)} s`);
+    continue;
+  }
   const ext = provider === "say" ? "wav" : "mp3";
   const hash = sha8(provider, voiceId, v.voice?.model_id, v.voice?.stability, v.voice?.similarity_boost, s.narration);
   const file = path.join(p.build, "voice", `${s.id}.${hash}.${ext}`);
@@ -118,8 +168,12 @@ for (const s of v.shots) {
     words: words.map((w) => ({ word: w.word, start: +(abs + w.start).toFixed(3), end: +(abs + w.end).toFixed(3) })),
   };
 }
+if (missing.length) {
+  log(`\nWAITING  ${missing.length} narration file(s) missing. Run: npm run script ${dir}  (it prints the text to paste into ElevenLabs and the file names to save)`);
+  process.exit(3);
+}
 if (args["dry-run"]) {
-  log(provider === "elevenlabs" ? `total ${chars} characters. ElevenLabs bills per character (check your plan).` : `total ${chars} characters. This offline voice is free and sends nothing anywhere.`);
+  log(provider === "manual" ? `total ${chars} characters. Nothing is sent anywhere; you make the audio on the ElevenLabs website.` : provider === "elevenlabs" ? `total ${chars} characters. ElevenLabs bills per character (check your plan).` : `total ${chars} characters. This offline voice is free and sends nothing anywhere.`);
   process.exit(0);
 }
 writeJSON(path.join(p.build, "voice.json"), result);
