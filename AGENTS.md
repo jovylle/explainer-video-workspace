@@ -9,18 +9,18 @@ Read `docs/spec.md` once. It is the contract.
 - **Edit freely:** `projects/<id>/video.json` and `projects/<id>/scene.json` (your own project folder).
 - **Ask first, then stop for the answer:** `tools/`, `engines/`, `docs/`, `examples/`, `package.json`, installing anything, any new domain.
 - **Never:** write secrets into any file, print the ElevenLabs key, commit `.env`, delete files outside your project folder, push to git unless the user asks.
-- Keep the key out of chat. If the user needs to add it, tell them to put it in `.env` themselves (`.env.example` shows the names).
+- Keep the key out of chat. Ask for it only in a private card (`request_secret` in T3 Code), then store it with `npm run setenv` (see `SETUP.md` section 3). Without such a tool, tell the user to put it in `.env` themselves (`.env.example` shows the names).
 
 ## The loop for a new video
 
-1. `npm run env` and read the result. It says which engine suits this machine. If it shows a FAIL, fix that first using `SETUP.md`.
+1. `npm run env` and read the result. It says which engine suits this machine. If it shows a FAIL, fix that first using `SETUP.md`. If it says ElevenLabs is not set up, do `SETUP.md` section 3 with the user now (give the API key page link, ask for the key in a private card, ask them to pick a voice). Do not start a real video without it.
 2. Ask the user only what you cannot decide: the topic and, if unclear, the length. Defaults: Tagalog (`language: "tl"`), 24 s, 4 to 6 shots, engine from step 1.
 3. `cp -R examples/ulan projects/<id>` (use a lowercase id with `-`). Rewrite `video.json` (story, narration, sound effects) and `scene.json` (objects, tracks, camera, labels) for the new topic. Reuse the example's structure; change content, not structure.
 4. `npm run spec projects/<id>` and `npm run gate projects/<id>` until both print PASS. The gate finds overlaps, objects below the ground, snaps and framing problems without rendering.
 5. `npm run voice projects/<id>`, then `npm run subtitles projects/<id>`, then `npm run sfx projects/<id>`. Voice and sound effects use the user's ElevenLabs key (billed per character). Before the first call, say how many characters will be sent (`npm run voice projects/<id> -- --dry-run`) and wait for a yes.
-   - No key yet? Use `npm run sfx projects/<id> -- --provider synth` for placeholder sounds and skip voice. Captions still work without voice.
+   - No key yet? Ask the user to set up ElevenLabs first (step 1). Only if they want a pipeline test: `npm run voice projects/<id> -- --provider say` (macOS built-in voice, not Tagalog, free, no dry-run approval needed) and `npm run sfx projects/<id> -- --provider synth` (placeholder sounds). Captions from `say` voice are approximate. Say that the result is a test, not a real video.
 6. **Stills first.** `npm run render -- --engine <engine> --project projects/<id> --stills 1,6,10,15,20`. Open every PNG and look. Fix framing, captions, clipping. Repeat. Do not start a full render before the stills are right.
-7. Full render: `npm run make -- projects/<id> --engine <engine>` (runs every step in order and stops at the first failure). Add `--compat` on machines without a dedicated graphics card.
+7. Full render: `npm run make -- projects/<id> --engine <engine>` (runs every step in order and stops at the first failure). Add `--compat` on machines without a dedicated graphics card. Offline test mode: add `--provider say --sfx synth`. Make a contact sheet with `ffmpeg -y -i projects/<id>/out/<id>.mp4 -vf "fps=1/2,scale=270:480,tile=6x2" -frames:v 1 projects/<id>/out/contact.png`.
 8. Look at the final video's contact sheet and stills against `docs/director-review.md`. At most 3 fix rounds.
 9. Report to the user (see "Report format").
 

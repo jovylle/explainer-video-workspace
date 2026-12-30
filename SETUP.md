@@ -32,12 +32,20 @@ Then, for the Three.js engine only: `cd engines/three && npm install`.
 
 ## 3. ElevenLabs (you do this part)
 
-1. Register at https://elevenlabs.io (a free plan exists; check their pricing page for current limits).
-2. Open https://elevenlabs.io/app/settings/api-keys, create a key, and copy it.
-3. In this repo, copy `.env.example` to `.env`. Open `.env` in a text editor and paste the key after `ELEVENLABS_API_KEY=`. Save.
-4. Pick a voice at https://elevenlabs.io/app/voice-library (search "Filipino" or "Tagalog" for a native sound), open it, copy its Voice ID, and paste it after `ELEVENLABS_VOICE_ID=`.
+**Agent: do not skip this section.** Real videos need the user's own ElevenLabs account. If `npm run env` shows `ELEVENLABS_API_KEY is not set`, stop and walk the user through the steps below before making any video. Offline voices (below) are only for testing the pipeline.
+
+1. Tell the user to register at https://elevenlabs.io (a free plan exists; check their pricing page for current limits). Give them the link.
+2. Tell the user to open https://elevenlabs.io/app/settings/api-keys, create a key, and copy it. Their guide to the voice tool: https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech
+3. **Ask for the key in a private card, not in chat.**
+   - In T3 Code: call the `request_secret` tool with `delivery: "file"` (label "ElevenLabs API key"). The user pastes the key into the card. Then run `npm run setenv -- ELEVENLABS_API_KEY --from-file <the file path the tool returns>`. This writes `.env` (never printed) and deletes the file.
+   - In any other agent: tell the user to copy `.env.example` to `.env`, open it in a text editor, and paste the key after `ELEVENLABS_API_KEY=`.
+   - Never ask for the key as a normal chat message, and never echo it.
+4. Pick a voice at https://elevenlabs.io/app/voice-library (search "Filipino" or "Tagalog" for a native sound), open it, and copy its Voice ID. The ID is not secret: the user can paste it in chat, then run `npm run setenv -- ELEVENLABS_VOICE_ID --value <id>`.
+5. Run `npm run env`. It must show `ELEVENLABS_API_KEY is set (value not shown)`.
 
 The key never goes in chat, in a screenshot, or in git. `.env` is already ignored by git. Voice and sound effects are billed to **your** ElevenLabs account, per character and per second of generated sound.
+
+**Offline test mode (no key):** `npm run make -- projects/<id> --engine godot --provider say --sfx synth` uses the built-in macOS voice (not Tagalog, macOS only) and placeholder sounds. Use it only to test the pipeline. Tell the user the result is not a real video.
 
 ## 4. Check
 
@@ -46,7 +54,7 @@ npm run env
 npm run check
 ```
 
-`npm run env` should show no FAIL. `npm run check` should end with `checks passed` (it uses a fake local server, so it does not spend your credits).
+`npm run env` should show no FAIL. `npm run check` should end with a line like `16/16 checks passed` (it uses a fake local server, so it does not spend your credits).
 
 ## 5. Make a first video
 

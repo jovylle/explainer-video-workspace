@@ -76,11 +76,11 @@ const browser = (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PAT
 browser ? pass(`browser for Three.js: ${browser}`) : warn("no Chrome or Edge found (only needed for --engine three)");
 if (!godot && !browser) fail("neither engine is usable: install Godot or Chrome/Edge");
 const three = path.join(ROOT, "engines", "three", "node_modules");
-fs.existsSync(three) ? pass("engines/three dependencies installed") : warn("engines/three: run `npm install` inside engines/three (only for --engine three)");
+fs.existsSync(three) ? pass("engines/three dependencies installed") : warn("engines/three: not installed. Ignore this if you use Godot. For Three.js: cd engines/three && npm install");
 
 // --- ElevenLabs (name only)
 if (fs.existsSync(path.join(ROOT, ".env"))) pass(".env exists");
-else warn(".env missing: copy .env.example to .env and fill it in (SETUP.md)");
+else warn("ElevenLabs is not set up yet: ask the user to do SETUP.md section 3 before the first real video (.env is missing)");
 process.env.ELEVENLABS_API_KEY ? pass("ELEVENLABS_API_KEY is set (value not shown)") : warn("ELEVENLABS_API_KEY is not set: voice and sound effects need it (offline test mode still works)");
 process.env.ELEVENLABS_VOICE_ID ? pass("ELEVENLABS_VOICE_ID is set") : warn("ELEVENLABS_VOICE_ID is not set (or put voice.voice_id in video.json)");
 

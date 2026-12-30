@@ -119,7 +119,7 @@ for (const s of v.shots) {
   };
 }
 if (args["dry-run"]) {
-  log(`total ${chars} characters. ElevenLabs bills per character (check your plan).`);
+  log(provider === "elevenlabs" ? `total ${chars} characters. ElevenLabs bills per character (check your plan).` : `total ${chars} characters. This offline voice is free and sends nothing anywhere.`);
   process.exit(0);
 }
 writeJSON(path.join(p.build, "voice.json"), result);
