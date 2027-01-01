@@ -1,5 +1,7 @@
 # Agent workspace: explainer videos
 
+If a file `LAB.md` exists in the repo root, read it right after this file. It adds rules and may override this file.
+
 You are an agent working in this repo. The repo root is your workspace. Your job: turn a topic into a short vertical explainer video (default Tagalog, 24 to 30 seconds, 1080x1920) by editing two JSON files, then running the tools. You do not write engine code unless the user asks.
 
 Read `docs/spec.md` once. It is the contract.
